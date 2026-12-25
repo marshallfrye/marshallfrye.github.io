@@ -292,8 +292,8 @@
       choice: ['Without interlayer', 'With Al₂O₃ interlayer'],
       start() { on = 1; k = 1; this.set(1, true); },
       set(n, first) {
-        on = n; E = 0; trail = []; goal.fill(0); v.fill(0);
-        charge.forEach(q => { q.to = q.y = 1; });   // polarized down, electrons at the top interface
+        on = n; E = 0; trail = []; goal.forEach((_, i) => { goal[i] = v[i] = i < N / 2 ? 1 : 0; });
+        [...charge].sort((p, q) => p.x - q.x).forEach((q, i) => { q.to = q.y = i < charge.length / 2 ? 0 : 1; });   // unpoled: half the film up, half down, zero net polarization
         if (first) k = n;
         const g = plot($('#plot-hzo'), { x: [-5, 5], y: [-20, 20], xl: 'Electric field (MV/cm)', yl: 'Polarization (µC/cm²)', xt: [-4, -2, 2, 4], yt: [-15, 15] });
         ghost = g.line('ghost', loop(FILM[1 - on])); live = g.line('trace'); dot = g.dot();
@@ -304,7 +304,7 @@
           : 'A continuous 19 nm HZO film has no internal interfaces to trap charge, so the polarization switches at a lower coercive field.';
         this.run();
       },
-      run() { auto = true; sweep = 0; trail = []; if (reduced.matches) { live(loop(FILM[on])); auto = false; } },
+      run() { auto = true; sweep = -.12; trail = []; if (reduced.matches) { live(loop(FILM[on])); auto = false; } },
       field(x) { auto = false; E = x; drag = true; },
       update(dt, instant) {
         let busy = false;
@@ -312,7 +312,7 @@
         if (Math.abs(dk) > .002 && !instant) { k += clamp(dk, -dt / .9, dt / .9); busy = true; } else k = on;
         if (auto && k === on) {
           sweep = Math.min(1, sweep + dt / 9);
-          const s = sweep; E = 5 * (s < .2 ? s / .2 : s < .6 ? 1 - (s - .2) / .2 : s < .95 ? -1 + (s - .6) / .175 : 1 - (s - .95) / .05);
+          const s = Math.max(0, sweep); E = 5 * (s < .2 ? s / .2 : s < .6 ? 1 - (s - .2) / .2 : s < .95 ? -1 + (s - .6) / .175 : 1 - (s - .95) / .05);
           $('#field').value = E * 20; busy = true;
           if (sweep === 1) { auto = false; }
         }
