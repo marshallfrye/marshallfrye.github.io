@@ -944,6 +944,8 @@
     footer a { color: rgba(255,255,255,.3); }
     footer a:hover { color: rgba(255,255,255,.6); }
   </style>
+  <link rel="stylesheet" href="research-models.css">
+  <script src="research-models.js" defer></script>
 </head>
 <body>
 
@@ -1102,6 +1104,7 @@
         <p class="card-index">01 / Interface &amp; Defect Engineering</p>
         <h3 class="card-title">Defect-Controlled Switching in HZO</h3>
         <p class="card-body">Oxygen vacancies and interfacial charge do not just degrade devices. They control how polarization switches. In Hf<sub>0.5</sub>Zr<sub>0.5</sub>O<sub>2</sub>, I have mapped how defect populations set the internal bias, coercive field, and remanent polarization.</p>
+        <button class="models-btn card-model" data-open-model="hzo" hidden>See the 3D model</button>
       </div>
     </div>
 
@@ -1113,7 +1116,8 @@
       <div class="card-content">
         <p class="card-index">02 / 2D Ferroelectrics</p>
         <h3 class="card-title">SnSe at the 2D Limit</h3>
-        <p class="card-body">SnSe is a van der Waals material with predicted structural transitions approaching the 2D limit. I developed wafer-scale PLD deposition with monolayer precision and reported the first bulk ferroelectric switching (P-E and PUND) measurements on this system.</p>
+        <p class="card-body">SnSe is a van der Waals material with predicted structural transitions approaching the 2D limit. I developed wafer-scale PLD deposition with monolayer precision and made the first bulk ferroelectric switching (P-E and PUND) measurements on this system.</p>
+        <button class="models-btn card-model" data-open-model="snse" hidden>See the 3D model</button>
       </div>
     </div>
 
@@ -1126,6 +1130,7 @@
         <p class="card-index">03 / Hexagonal Ferrites</p>
         <h3 class="card-title">Metastable Rare-Earth Oxides</h3>
         <p class="card-body">Hexagonal ferrites have unique potential for multiferroic and polar photovoltaic applications. I used interfacial engineering to elucidate the stabilization mechanism of ScFeO<sub>3</sub> and expanded the approach to conductive substrates needed for devices.</p>
+        <button class="models-btn card-model" data-open-model="sfo" hidden>See the 3D model</button>
       </div>
     </div>
 
@@ -1138,9 +1143,67 @@
         <p class="card-index">04 / Photovoltaics &amp; Memory</p>
         <h3 class="card-title">Functional Devices</h3>
         <p class="card-body">Ferroic materials are not only exciting for their exotic physics, but also for emergent devices. By tuning material properties through defects and interface engineering, ferroic materials display unique promise for memory, sensing, and photodetector applications.</p>
+        <button class="models-btn card-model" data-open-model="devices" hidden>See the 3D model</button>
       </div>
     </div>
 
+  </div>
+
+  <div class="models" id="models" hidden>
+    <h3 class="models-title">Try the experiments</h3>
+    <p class="models-intro">Switch each change on and off to see what it does to the film, then see what it does to a device. Drag to turn a model.</p>
+    <div class="models-tabs" role="tablist" aria-label="Choose an experiment">
+      <button role="tab" id="tab-hzo" aria-controls="models-panel" aria-selected="true" data-model="hzo" data-alt="3D model of a hafnium zirconium oxide capacitor. Arrow keys turn it.">HZO interlayer</button>
+      <button role="tab" id="tab-snse" aria-controls="models-panel" aria-selected="false" data-model="snse" data-alt="3D model of tin selenide deposition by pulsed laser. Arrow keys turn it.">SnSe deposition</button>
+      <button role="tab" id="tab-sfo" aria-controls="models-panel" aria-selected="false" data-model="sfo" data-alt="3D model of a scandium ferrite film on platinum. Arrow keys turn it.">ScFeO<sub>3</sub> phases</button>
+      <button role="tab" id="tab-devices" aria-controls="models-panel" aria-selected="false" data-model="devices" data-alt="3D model of a device made from these films. Arrow keys turn it.">Devices</button>
+    </div>
+    <div class="models-stage">
+      <div class="models-view"><canvas tabindex="0" role="application"></canvas><div class="models-labels" aria-hidden="true"></div></div>
+      <div class="models-panel" role="tabpanel" id="models-panel" aria-labelledby="tab-hzo">
+        <div data-panel="devices" hidden>
+          <fieldset class="models-switch light" aria-label="Choose a device">
+            <label><input type="radio" name="device" checked><span>Memory</span></label>
+            <label><input type="radio" name="device"><span>Solar cell</span></label>
+            <label><input type="radio" name="device"><span>Wafer array</span></label>
+          </fieldset>
+        </div>
+        <fieldset class="models-switch" id="choice" aria-label="Compare"></fieldset>
+        <div data-panel="hzo">
+          <p class="models-say" id="hzo-say" aria-live="polite"></p>
+          <svg class="models-plot" id="plot-hzo" viewBox="0 0 300 184" role="img" aria-label="Polarization against electric field. The dashed loop is the other film."></svg>
+          <label class="models-range">Electric field <input type="range" id="field" min="-100" max="100" value="0"></label>
+          <div class="models-row"><button class="models-btn" id="run-loop">Run a full loop</button></div>
+          <dl class="models-facts"><div><dt>Coercive field</dt><dd id="ec"></dd></div><div><dt>Remanent polarization, 2P<sub>r</sub></dt><dd id="pr"></dd></div><div><dt>HZO structure</dt><dd>Orthorhombic, Pca2₁</dd></div></dl>
+          <ul class="models-key"><li><i style="--k:#4BA8F0"></i>Polar oxygen, shifts</li><li><i style="--k:#CBD5E1"></i>Nonpolar oxygen</li><li><i style="--k:#A3AEBD"></i>Hf, Zr</li><li><i style="--k:#E5178F"></i>Trapped electron</li></ul>
+          <p class="models-note">The film starts unpoled, with equal up and down domains. Coercive fields and polarization are measured (<a href="https://arxiv.org/abs/2609.20482" target="_blank" rel="noopener"><u>arXiv:2609.20482</u></a>). Loop shapes are simplified, and layers are not drawn to scale.</p>
+        </div>
+        <div data-panel="snse" hidden>
+          <p class="models-say" id="snse-say" aria-live="polite"></p>
+          <svg class="models-plot" id="plot-snse" viewBox="0 0 300 184" role="img" aria-label="Film thickness across the wafer. The dashed line is the film grown without a mirror sweep."></svg>
+          <label class="models-range"><span>Film thickness at the center: <output id="ml"></output></span> <input type="range" id="ml-range" min="1" max="10" step="1" value="8"></label>
+          <div class="models-row"><button class="models-btn" id="deposit">Deposit</button></div>
+          <dl class="models-facts"><div><dt>Center-to-edge difference</dt><dd id="gradient"></dd></div><div><dt>Laser pulses</dt><dd id="pulses"></dd></div><div><dt>SnSe structure</dt><dd>Orthorhombic, Pnma</dd></div></dl>
+          <ul class="models-key"><li><i style="--k:#F0762B"></i>Sn</li><li><i style="--k:#2B3FE0"></i>Se</li><li><i style="--k:#8B3DF5"></i>Plume</li><li><i style="--k:#FF9F1A"></i>Laser</li></ul>
+          <p class="models-note">At 8 monolayers, half and full sweep match the measured differences on a 7.5 cm wafer (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC13564916" target="_blank" rel="noopener"><u>Nano Letters</u></a>). Other thicknesses, and the film without a sweep, are estimated from the same plume model. Each flash stands for about 5 laser pulses. Not drawn to scale.</p>
+        </div>
+        <div data-panel="sfo" hidden>
+          <p class="models-say" id="sfo-say" aria-live="polite"></p>
+          <div class="models-row"><button class="models-btn" id="regrow">Deposit again</button></div>
+          <dl class="models-facts"><div><dt>Phase</dt><dd id="phase"></dd></div><div><dt>Polar</dt><dd id="polar"></dd></div><div><dt>Sc and Fe</dt><dd id="sites"></dd></div></dl>
+          <ul class="models-key"><li><i style="--k:#2E9E5B"></i>Sc</li><li><i style="--k:#E0672A"></i>Fe</li><li><i style="--k:#CBD5E1"></i>O</li><li><i style="--k:#C3C7CE"></i>Pt</li></ul>
+          <p class="models-note">Phases on (111) platinum from <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC13019661/" target="_blank" rel="noopener"><u>ACS Applied Electronic Materials</u></a>. Atom positions are idealized for each structure.</p>
+        </div>
+        <div data-panel="devices" hidden>
+          <p class="models-say" id="dev-say" aria-live="polite"></p>
+          <svg class="models-plot" id="plot-dev" viewBox="0 0 300 184" role="img" aria-label="Device response for the selected film"></svg>
+          <div class="models-row" id="dev-actions"><button class="models-btn"></button><button class="models-btn"></button><button class="models-btn"></button><button class="models-btn"></button></div>
+          <dl class="models-facts" id="dev-facts"></dl>
+          <ul class="models-key" id="dev-key"></ul>
+          <p class="models-note">Concept device built from the film results. <span id="dev-note">The curves show the expected trend, not measured device data.</span></p>
+        </div>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -1867,21 +1930,20 @@
 </footer>
 
 <script>
-// ── Progress bar ──
+// ── Progress bar, nav shadow, back to top (one update per frame) ──
 const progress = document.getElementById('progress');
-window.addEventListener('scroll', () => {
-  const h = document.documentElement;
-  const pct = (h.scrollTop / (h.scrollHeight - h.clientHeight)) * 100;
-  progress.style.width = pct + '%';
-}, { passive: true });
-
-// ── Nav shadow + back to top ──
 const nav = document.getElementById('nav');
 const btt = document.getElementById('btt');
-window.addEventListener('scroll', () => {
-  const y = window.scrollY;
+let scrollQueued = false;
+function onScroll() {
+  scrollQueued = false;
+  const h = document.documentElement, y = window.scrollY;
+  progress.style.transform = `scaleX(${y / Math.max(1, h.scrollHeight - h.clientHeight)})`;
   nav.classList.toggle('scrolled', y > 10);
   btt.classList.toggle('show', y > 400);
+}
+window.addEventListener('scroll', () => {
+  if (!scrollQueued) { scrollQueued = true; requestAnimationFrame(onScroll); }
 }, { passive: true });
 
 // ── Active nav ──
@@ -1937,7 +1999,9 @@ const countObserver = new IntersectionObserver(entries => {
     }
   });
 }, { threshold: 0.5 });
-document.querySelectorAll('[data-count]').forEach(el => countObserver.observe(el));
+if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  document.querySelectorAll('[data-count]').forEach(el => countObserver.observe(el));
+}
 
 // ── Accordion (shared) ──
 function initAccordion(list) {
@@ -2020,6 +2084,14 @@ document.querySelectorAll('.method-group').forEach((el, i) => {
   revealObserver.observe(el);
 });
 
+// The stagger above is only for the entrance. Clear it afterwards, or every
+// hover on these elements also waits for that delay.
+document.querySelectorAll('.award-row, .vision-item, .research-card, .method-group').forEach(el => {
+  el.addEventListener('transitionend', e => {
+    if (e.target === el && el.classList.contains('revealed')) el.style.transitionDelay = '';
+  });
+});
+
 // ── Copy ──
 function copyText(t) {
   navigator.clipboard.writeText(t).then(() => {
@@ -2027,7 +2099,7 @@ function copyText(t) {
     toast.textContent = 'Copied · ' + t;
     toast.classList.add('show');
     setTimeout(() => toast.classList.remove('show'), 2800);
-  });
+  }).catch(() => { window.location.href = 'mailto:' + t; });
 }
 
 // ── 3D card tilt ──
