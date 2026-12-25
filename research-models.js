@@ -17,8 +17,8 @@
    · HZO, 19 nm film and 8/3/8 nm stack: Ec 0.96 and 3.10 MV/cm, 2Pr 27.5 and
      24.7 uC/cm2 (arXiv:2609.20482). The charge crosses before the polarization flips.
    · SnSe: thickness gradient of about 1 monolayer at full mirror sweep and about 3 at
-     half sweep, 7.5 cm wafer (Nano Lett. 2026, PMC13564916). The plume below is fitted
-     to those two values, and its prediction for a still mirror is an extrapolation.
+     half sweep, 7.5 cm across (Nano Lett. 2026, PMC13564916). The plume below is fitted
+     to those two values. Its sweep length is a fitting parameter, not the real travel, and its prediction for a still mirror is an extrapolation.
    Everything else (loop shapes, device curves, timing) is illustrative.
    ═══════════════════════════════════════════════════════════════ */
 (function () {
@@ -48,7 +48,7 @@
 
   /* ═══ Renderer: spheres, tapered rods and boxes ═══ */
   let gl = null, progs = null, cam = null;
-  const buf = { atoms: new Float32Array(1 << 16), rods: new Float32Array(1 << 16), boxes: new Float32Array(1 << 12), a: 0, r: 0, b: 0 };
+  const buf = { atoms: new Float32Array(1 << 16), rods: new Float32Array(1 << 16), boxes: new Float32Array(1 << 12), discs: new Float32Array(1 << 8), a: 0, r: 0, b: 0, d: 0 };
   function room(k, n, size) {
     if (n + size > buf[k].length) { const b = new Float32Array(buf[k].length * 2); b.set(buf[k]); buf[k] = b; }
   }
@@ -56,7 +56,9 @@
   function ball(x, y, z, r, c, ao = 1, c2 = c) {
     if (r < .02) return;
     room('atoms', buf.a, 11);
-    buf.atoms.set([x, y, z, r, c[0], c[1], c[2], ao, c2[0], c2[1], c2[2]], buf.a); buf.a += 11;
+    const b = buf.atoms; let i = buf.a;
+    b[i++] = x; b[i++] = y; b[i++] = z; b[i++] = r; b[i++] = c[0]; b[i++] = c[1]; b[i++] = c[2]; b[i++] = ao; b[i++] = c2[0]; b[i++] = c2[1]; b[i++] = c2[2];
+    buf.a = i;
   }
   function rod(a, b, ra, rb, ca, cb = ca, ao = 1) {
     room('rods', buf.r, 16);
@@ -66,6 +68,11 @@
     if (y1 - y0 < .01) return;
     room('boxes', buf.b, 10);
     buf.boxes.set([(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2, c[0], c[1], c[2], alpha], buf.b); buf.b += 10;
+  }
+  // Round plate. `flat` cuts the edge at that fraction of the radius, like the flat on a wafer.
+  function disc(x, y, z, r, h, c, flat = 2, turn = 0) {
+    room('discs', buf.d, 10);
+    buf.discs.set([x, y, z, r, h, flat, turn, c[0], c[1], c[2]], buf.d); buf.d += 10;
   }
   function arrow(x, y, z, len, c, w = 1) {         // vertical arrow centered on y, sign gives direction
     const L = Math.abs(len), s = Math.sign(len);
@@ -110,6 +117,13 @@
         vP=mix(a,b,q.z)+n*mix(aA.w,aB.w,q.z); vN=normalize(n+w*(aA.w-aB.w)/L); vT=q.z; vA=cA; vB=cB; gl_Position=uP*vec4(vP,1.); }`,
       HEAD + `in vec3 vN,vP; in float vT; flat in vec4 vA,vB; out vec4 o; ${LIGHT}
       void main(){ vec4 c=vT<.5?vA:vB; o=vec4(shade(c.rgb,normalize(vN),vP,c.a),1.); }`],
+    discs: [HEAD + `
+      layout(location=0) in vec3 q; layout(location=1) in vec3 n; layout(location=2) in vec4 aC; layout(location=3) in vec3 aH; layout(location=4) in vec3 aCol;
+      uniform mat4 uV,uP; out vec3 vN,vP; flat out vec4 vC;
+      void main(){ vec3 p=q, m=n; if(p.z>aH.y){ p.z=aH.y; if(abs(n.y)<.5) m=vec3(0,0,1); }
+        float c=cos(aH.z), s=sin(aH.z); mat3 T=mat3(c,0,-s,0,1,0,s,0,c);
+        vP=(uV*vec4(aC.xyz+T*(p*vec3(aC.w,aH.x,aC.w)),1.)).xyz; vN=mat3(uV)*(T*m); vC=vec4(aCol,1.); gl_Position=uP*vec4(vP,1.); }`,
+      null],
     boxes: [HEAD + `
       layout(location=0) in vec3 q; layout(location=1) in vec3 n; layout(location=2) in vec3 aC; layout(location=3) in vec3 aH; layout(location=4) in vec4 aCol;
       uniform mat4 uV,uP; out vec3 vN,vP; flat out vec4 vC;
@@ -117,6 +131,8 @@
       HEAD + `in vec3 vN,vP; flat in vec4 vC; out vec4 o; ${LIGHT}
       void main(){ o=vec4(shade(vC.rgb,normalize(vN),vP,1.)*vC.a,vC.a); }`]
   };
+
+  SRC.discs[1] = SRC.boxes[1];
 
   function setupGL() {
     gl = gl || canvas.getContext('webgl2', { antialias: true, alpha: true });
@@ -127,7 +143,14 @@
     for (let ax = 0; ax < 3; ax++) for (const s of [-1, 1]) for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) {
       const p = [0, 0, 0], n = [0, 0, 0]; p[ax] = n[ax] = s; p[(ax + 1) % 3] = u * s; p[(ax + 2) % 3] = v; cube.push(...p, ...n);
     }
+    const round = [], M = 96;
+    for (let i = 0; i < M; i++) {
+      const [a, b] = [i, i + 1].map(k => [Math.cos(k / M * Math.PI * 2), Math.sin(k / M * Math.PI * 2)]);
+      for (const y of [0, 1]) for (const p of [[0, 0], a, b]) round.push(p[0], y, p[1], 0, y * 2 - 1, 0);
+      for (const [p, y] of [[a, 0], [b, 0], [b, 1], [a, 0], [b, 1], [a, 1]]) round.push(p[0], y, p[1], p[0], 0, p[1]);
+    }
     const spec = {
+      discs: { base: round, own: [3, 3], inst: [4, 3, 3], mode: gl.TRIANGLES },
       atoms: { base: [-1, -1, 1, -1, -1, 1, 1, 1], own: [2], inst: [4, 4, 3], mode: gl.TRIANGLE_STRIP },
       rods: { base: tube, own: [3], inst: [4, 4, 4, 4], mode: gl.TRIANGLE_STRIP },
       boxes: { base: cube, own: [3, 3], inst: [3, 3, 4], mode: gl.TRIANGLES }
@@ -350,21 +373,24 @@
     return 8 * f(x, z) / f(0, 0);
   }
   const snse = (() => {
-    const a = 11.501, b = 4.153, c = 4.445, nx = 32, nz = 5, W = nx * b / 2, D = nz * c / 2, cm = W / HALF_CM, FLOOR = -84, REACH = 11.2;   // REACH: drawn plume travel per cm of sweep
+    const a = 11.501, b = 4.153, c = 4.445, R = 56, FLAT = .94, cm = R / HALF_CM, FLOOR = -92, TARGET = 49, REACH = TARGET * .8 / SWEEP[2];   // REACH: drawn spot travel per cm of sweep
+    const n1 = Math.ceil(R / b), n2 = Math.ceil(R / c);
     const ops = [(x, z) => [x, .25, z], (x, z) => [-x + .5, .75, z + .5], (x, z) => [-x, .75, -z], (x, z) => [x + .5, .25, -z + .5]];
     const atoms = [];
-    for (let l = 0; l < 4; l++) for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++)
+    for (let l = 0; l < 4; l++) for (let i = -n1; i < n1; i++) for (let k = -n2; k < n2; k++)
       for (const [x, z, r, col, ion] of [[.6186, .1032, 1.12, C.Sn, 1], [.3551, .4818, .96, C.Se, -1]]) for (const op of ops) {
-        const q = op(x, z), h = mod1(q[0] - .25);
-        atoms.push({ p: [(q[1] + i) * b - W, -(h + l) * a - .8, (mod1(q[2]) + k) * c - D], r, c: col, ion, layer: l * 2 + (h < .5 ? 0 : 1), rnd: rand(), g: 0,
-          x: ((q[1] + i) * b - W) / cm });
+        const q = op(x, z), h = mod1(q[0] - .25), p = [(q[1] + i) * b, -(h + l) * a - .8, (mod1(q[2]) + k) * c], d = Math.hypot(p[0], p[2]);
+        if (d > R - 1.5 || p[2] > R * FLAT - 1.5) continue;
+        atoms.push({ p, r, c: col, ion, layer: l * 2 + (h < .5 ? 0 : 1), rnd: rand(), fly: rand(), g: 0, x: d / cm, rim: d > R - 7 || p[2] > R * FLAT - 7 });
       }
-    const bonds = bondsOf(atoms, 2.95), sparks = Array.from({ length: 46 }, () => ({ t: rand(), a: rand() * 6.28, s: rand() }));
-    let mode = 2, T = 0, time = 0, L = SWEEP[2], line, ghosts;
+    const rim = atoms.filter(q => q.rim), bonds = bondsOf(rim, 2.95), sparks = Array.from({ length: 90 }, () => ({ t: rand(), a: rand() * 6.28, s: rand() }));
+    // One drawn flash stands for about 15 real pulses (275 pulses gave about 6 monolayers in the paper).
+    const PULSES = 24, PERIOD = .42, FLASH = .09, END = PULSES * PERIOD;
+    let mode = 2, T = 0, time = 0, shot = -1, hitX = 0, L = SWEEP[2], line, ghosts;
     const spot = () => L * REACH * Math.sin(time * 2.6);
     const profile = (L, s = 1) => { const o = []; for (let x = -HALF_CM; x <= 3.76; x += .25) o.push([x, thickness(x, 0, L) * s]); return o; };
     return {
-      view: [-.2, -.03], rad: 86, height: () => 88, base: FLOOR,
+      view: [-.12, 0], rad: 74, fov: .95, height: () => 98, base: FLOOR - 3,
       choice: ['No mirror sweep', 'Half sweep', 'Full sweep'],
       start() { this.set(2); },
       set(n) {
@@ -377,51 +403,62 @@
         $('#snse-say').textContent = [
           'With the mirror still, the laser always hits the same spot. The plume is strongest straight ahead, so the film grows thick in the middle and thin at the edges.',
           'Half the sweep spreads the plume, but the edges still get less material than the center.',
-          'The moving mirror sweeps the plume past both edges of the wafer, so every part of the film receives nearly the same amount of material.'][n];
+          'The moving mirror sweeps the plume from side to side while the wafer turns, so every part of the film receives nearly the same amount of material.'][n];
         this.run();
       },
-      run() { T = 0; time = 0; atoms.forEach(q => { q.g = 0; q.from = null; }); if (reduced.matches) T = 1; },
+      run() { T = 0; time = 0; shot = -1; atoms.forEach(q => { q.g = 0; q.from = null; }); if (reduced.matches) { T = 1; time = END; } },
       update(dt, instant) {
-        if (T < 1) { time += dt; T = Math.min(1, T + dt / 7.5); }
-        let busy = T < 1;
+        if (time < END) {
+          time = Math.min(END, time + dt);
+          const n = Math.min(PULSES - 1, Math.floor(time / PERIOD));
+          if (n !== shot) { shot = n; hitX = spot(); T = (n + 1) / PULSES; }   // each pulse launches one burst of material
+        }
+        let busy = time < END;
         for (const q of atoms) {
           if (q.g >= 1) continue;
           const t = q.t = thicknessAt(q.x);
           if (q.layer >= Math.round(t) || T * t < q.layer + q.rnd * .9) continue;
-          if (!q.from) q.from = [spot(), FLOOR + 6, 0];
-          q.g = instant ? 1 : Math.min(1, q.g + dt / .8); busy = true;
+          if (!q.from) q.from = [hitX, FLOOR + 3, 0];
+          q.g = instant ? 1 : Math.min(1, q.g + dt / (.5 + .4 * q.fly)); busy = true;
         }
         line(profile(L, T));
-        $('#deposit').disabled = T < 1;
+        $('#deposit').disabled = time < END;
         return busy;
       },
       draw() {
-        const s = spot(), firing = T < 1 && !reduced.matches;
-        box(-W - 3, W + 3, 0, 3.5, -D - 5, D + 5, C.mica);
+        const firing = time < END && shot >= 0 && !reduced.matches, age = time - shot * PERIOD, s = firing && age < FLASH ? hitX : spot();
+        const turn = time / END * Math.PI * 4, ct = Math.cos(turn), st = Math.sin(turn);   // two full turns of the substrate
+        const at = p => [p[0] * ct + p[2] * st, p[1], p[2] * ct - p[0] * st];
+        disc(0, 0, 0, R, 2.6, C.mica, FLAT, turn);
         for (const q of atoms) {
-          if (q.g <= 0) continue;
+          if (q.g <= 0 || (q.g >= 1 && !q.rim && T * q.t > q.layer + 3)) continue;   // skip atoms buried under later layers
+          const x = q.p[0] * ct + q.p[2] * st, z = q.p[2] * ct - q.p[0] * st;
+          if (q.g >= 1) { ball(x, q.p[1], z, q.r, q.c); continue; }
           const e = 1 - (1 - q.g) ** 1.6;
-          if (q.g >= 1) ball(...q.p, q.r, q.c); else ball(mix(q.from[0], q.p[0], e), mix(q.from[1], q.p[1], e), mix(q.from[2], q.p[2], e), q.r, q.c);
+          ball(mix(q.from[0], x, e), mix(q.from[1], q.p[1], e), mix(q.from[2], z, e), q.r, q.c);
         }
-        for (const [i, j] of bonds) if (atoms[i].g >= 1 && atoms[j].g >= 1) rod(atoms[i].p, atoms[j].p, .16, .16, atoms[i].c, atoms[j].c);
+        for (const [i, j] of bonds) if (rim[i].g >= 1 && rim[j].g >= 1) rod(at(rim[i].p), at(rim[j].p), .16, .16, rim[i].c, rim[j].c);
         // target, mirror, beam and plume
-        const R = 84, M = [84, FLOOR + 30, 36];
-        rod([0, FLOOR, 0], [0, FLOOR - 5, 0], 0, 0.01, C.target);
-        box(-R, R, FLOOR - 5, FLOOR, -11, 11, C.target);
-        const hit = [s, FLOOR, 0], src = [M[0] + 8, 14, M[2]], unit = v => { const l = Math.hypot(...v); return v.map(x => x / l); };
+        const M = [72, FLOOR + 34, 22];
+        disc(0, FLOOR - 5, 0, TARGET, 5, C.target);
+        const hit = [s, FLOOR, 0], src = [M[0] + 6, 22, M[2]], unit = v => { const l = Math.hypot(...v); return v.map(x => x / l); };
         const u = unit(hit.map((v, i) => v - M[i])), w = unit(src.map((v, i) => v - M[i])), n = unit(u.map((v, i) => v + w[i]));
         const back = M.map((v, i) => v - n[i] * 1.6);
         rod(back, M, 7, 7, C.W); rod(M, M.map((v, i) => v + n[i] * .02), 7, 0, C.glass); rod(back, back.map((v, i) => v - n[i] * .02), 7, 0, C.W);
         rod(back, [M[0] + 1, FLOOR - 5, M[2]], 1.1, 1.1, C.W);
         if (firing) {
-          rod(src, M, .55, .55, C.laser, C.laser, 2); rod(M, hit, .55, .4, C.laser, C.laser, 2);
+          if (age < FLASH) {                       // the laser is on only for the pulse
+            rod(src, M, .7, .7, C.laser, C.laser, 2); rod(M, hit, .7, .5, C.laser, C.laser, 2);
+            ball(hitX, FLOOR + .5, 0, 3.4, C.laser, 2);
+          }
+          const u = age / PERIOD, grow = 1 - (1 - u) ** 2.2;   // the plume bursts outward, then fades before the next pulse
           for (const q of sparks) {
-            const h = mod1(q.t + time * 1.7), wide = h * 7 * q.s;
-            ball(s + Math.cos(q.a) * wide, FLOOR + 1 + h * 26, Math.sin(q.a) * wide, 2.3 * (1 - h) + .25, C.plume, 2);
+            const h = (.25 + .75 * q.t) * grow, wide = h * 13 * q.s;
+            ball(hitX + Math.cos(q.a) * wide, FLOOR + 1 + h * 42, Math.sin(q.a) * wide, (2.1 - 1.1 * q.t) * (1 - u) ** .8, C.plume, 2);
           }
         }
       },
-      labels: () => [['Wafer', -W + 6, 9, D], ['Target', -60, FLOOR - 11, 11], ['Mirror', 84, FLOOR - 13, 36]]
+      labels: () => [['Wafer', -R - 9, 8, 0], ['Target', 0, FLOOR - 2.6, TARGET, 'on'], ['Mirror', 72, FLOOR - 13, 22]]
     };
     function thicknessAt(x) { const k = mode * 1000 + Math.round((x + 4) * 20); return cache[k] || (cache[k] = thickness(x, 0, L)); }
   })();
@@ -517,40 +554,53 @@
   })();
 
   /* ═══ 4. Devices ═══ */
+  // Multibit cell: three groups of domains switch one at a time, which gives four states
   const memory = (() => {
-    let on = 1, k = 1, bit = 1, p = -1, flow = 0, dot, t = 0;
-    const W = 34, D = 15, H = 19, S = v => 1 / (1 + Math.exp(-v * 3.2));
-    const shift = () => on ? 3.2 : 1;
+    let on = 1, k = 1, level = 2, flow = 2 / 3, dot, live, t = 0;
+    const p = [-1, -1, 1], NAMES = ['00', '01', '10', '11'], W = 34, D = 15, H = 19, S = v => 1 / (1 + Math.exp(-v * 3.2));
+    const vt = n => (on ? 3.2 : 1) * (1 - 2 * n / 3);     // threshold voltage of a state; the window scales with Ec
     const curve = s => { const o = []; for (let v = -6; v <= 6.01; v += .15) o.push([v, S(v - s)]); return o; };
     return {
       view: [-.45, .24], rad: 44, height: () => 42, base: -16,
-      choice: ['HZO only', 'HZO with interlayer'], actions: ['Program', 'Erase'],
-      say: () => on ? 'The interlayer raises the coercive field 3.2 times at the same 19 nm thickness. The two memory states move 3.2 times further apart, which makes them easier to tell apart when read.'
-        : 'A ferroelectric transistor stores a bit as polarization. With HZO alone the two states sit close together.',
-      facts: () => [['Memory window', on ? '3.2× wider (from 2 · Ec · t)' : 'Reference'], ['Stored bit', bit ? '1, channel on' : '0, channel off']],
-      set(n) { on = n; const g = plot($('#plot-dev'), { x: [-6, 6], y: [0, 1.2], xl: 'Gate voltage', yl: 'Channel current', left: true });
-        const s = shift(); g.line('trace', curve(-s)); g.line('trace second', curve(s)); g.line('span', [[-s, .5], [s, .5]]); g.text(0, 1.08, 'Memory window'); dot = g.dot(); },
-      act(n) { bit = n ? 0 : 1; },
+      choice: ['HZO only', 'HZO with interlayer'], actions: NAMES, pressed: () => level,
+      say: () => on ? 'The interlayer widens the memory window, which leaves room for partially switched states between fully on and fully off. Each state holds its own threshold voltage, so one cell can store two bits.'
+        : 'Switching only some of the domains gives partial memory states. With HZO alone the window is narrow, so those states crowd together and are hard to tell apart.',
+      facts: () => [['Memory window', on ? '3.2× wider (from 2 · Ec · t)' : 'Reference'], ['Four states', on ? 'Well separated, 2 bits per cell' : 'Overlapping'], ['Stored now', NAMES[level] + ', ' + ['no domains', '1/3 of domains', '2/3 of domains', 'all domains'][level] + ' switched']],
+      set(n) {
+        on = n;
+        const g = plot($('#plot-dev'), { x: [-6, 6], y: [0, 1.25], xl: 'Gate voltage', yl: 'Channel current', left: true });
+        for (let i = 0; i < 4; i++) g.line('state', curve(vt(i)));
+        live = g.line('trace'); g.line('span', [[vt(3), 1.07], [vt(0), 1.07]]); g.text(0, 1.13, 'Memory window'); dot = g.dot();
+        live(curve(vt(level)));
+      },
+      act(n) { level = n; live(curve(vt(level))); },
       update(dt, instant) {
         let busy = false;
         const step = (v, to, r) => { const d = to - v; if (Math.abs(d) < .005 || instant) return to; busy = true; return v + d * (1 - Math.exp(-dt * r)); };
-        k = step(k, on, 5); p = step(p, bit ? -1 : 1, 6); flow = step(flow, bit, 4);
-        t += dt; dot(0, mix(S(-shift()), S(shift()), flow));
-        return busy || (bit === 1 && !instant && running8());
+        k = step(k, on, 5); flow = step(flow, level / 3, 4);
+        for (let i = 0; i < 3; i++) p[i] = step(p[i], i < level ? -1 : 1, 6);
+        t += dt; dot(vt(level), .5);
+        return busy || (level > 0 && !instant && running8());
       },
       draw() {
-        const g = 3 * k, half = (H - g) / 2, y1 = 2 + half, y2 = y1 + g;
+        const g = 3 * k, half = (H - g) / 2, y1 = 2 + half, y2 = y1 + g, F = D - 2;
         box(-W, W, -16, -5, -D, D, C.si); box(-W, W, -5, 0, -D, D, C.si, .45);
         box(-W, -14, -5, .6, -D - .3, D + .3, C.teal); box(14, W, -5, .6, -D - .3, D + .3, C.teal);
-        for (let i = 0; i < 26; i++) {
-          const q = mod1(i / 26 + t * .16); ball(mix(-14, 14, q), -1.4 + Math.sin(i * 7) * .6, ((i * 11) % 26 / 25 - .5) * 2 * D * 1.02, 1.05 * flow, C.electron, 2);
+        const N = 36;
+        for (let i = 0; i < N; i++) {
+          const q = mod1(i / N + t * .16); if ((i * 7) % N / N >= flow) continue;
+          ball(mix(-14, 14, q), -1.4 + Math.sin(i * 7) * .6, ((i * 11) % N / (N - 1) - .5) * 2 * D * 1.02, .8, C.electron, 2);
         }
         box(-14, 14, .6, 2, -D, D, C.rest);
-        for (const x of [-8, 0, 8]) if (k > .5) { arrow(x, 2 + half / 2, D, p * half * .8, C.gold, .8); arrow(x, y2 + half / 2, D, p * half * .8, C.gold, .8); } else arrow(x, 2 + H / 2, D, p * 13, C.gold, .9);
-        box(-14, 14, 2, y1, -D, D - 2, C.up); box(-14, 14, y2, 2 + H, -D, D - 2, C.up);
-        if (g > .1) box(-14, 14, y1, y2, -D, D - 2, C.slabAl);
-        if (k > .9) for (let i = 0; i < 22; i++) ball(-13 + i * 1.24, p < 0 ? y2 - .5 + (i % 3) * .2 : y1 + .5 - (i % 3) * .2, D - 1.7, .42, C.electron, 2);
-        box(-14, 14, 2 + H, 8 + H, -D, D - 2, C.W);
+        for (let i = 0; i < 3; i++) {               // one third of the domains each
+          const x0 = -14 + i * 28 / 3, x1 = x0 + 28 / 3, x = (x0 + x1) / 2, c = C.up.map((v, n) => mix(C.down[n], v, p[i] * .5 + .5));
+          box(x0, x1, 2, y1, -D, F, c); box(x0, x1, y2, 2 + H, -D, F, c);
+          if (k > .5) { arrow(x, 2 + half / 2, D, p[i] * half * .8, C.gold, .8); arrow(x, y2 + half / 2, D, p[i] * half * .8, C.gold, .8); }
+          else arrow(x, 2 + H / 2, D, p[i] * 13, C.gold, .9);
+          if (k > .9) for (let e = 0; e < 7; e++) ball(x0 + (e + .6) * 28 / 21, mix(y2 - .5 + (e % 3) * .2, y1 + .5 - (e % 3) * .2, p[i] * .5 + .5), F + .3, .42, C.electron, 2);
+        }
+        if (g > .1) box(-14, 14, y1, y2, -D, F, C.slabAl);
+        box(-14, 14, 2 + H, 8 + H, -D, F, C.W);
       },
       labels: () => [['Gate', 0, 5 + H, D - 1.6, 'on'], ['Source', -24, -2.2, D + .5, 'on'], ['Drain', 24, -2.2, D + .5, 'on'], ['HZO', -14, 2 + H / 4, -2, 'on']]
     };
@@ -604,10 +654,12 @@
   })();
 
   const array = (() => {
-    const NX = 15, NZ = 10, P = 5, dev = [];
+    const NX = 15, NZ = 15, P = 5, RW = NX * P / 2 + 3, dev = [];
     for (let i = 0; i < NX; i++) for (let k = 0; k < NZ; k++) {
-      const x = (i + .5) / NX * 7.5 - 3.75, z = (k + .5) / NZ * 5 - 2.5;
-      const q = Math.hypot(x, z);                  // the substrate rotates, so thickness follows the radius
+      const x = (i + .5) / NX * 7.5 - 3.75, z = (k + .5) / NZ * 7.5 - 3.75;
+      const q = Math.hypot(x, z);
+      if (q > 3.75 - .22 || z > 3.4) continue;
+                      // the substrate rotates, so thickness follows the radius
       dev.push({ x: (i - (NX - 1) / 2) * P, z: (k - (NZ - 1) / 2) * P, t: [thickness(q, 0, 0), thickness(q, 0, SWEEP[2])], h: 0, r: q });
     }
     const good = n => dev.filter(d => d.t[n] > 7).length;
@@ -617,10 +669,10 @@
       choice: ['No mirror sweep', 'Mirror sweep'], actions: ['Test the wafer'],
       say: () => on ? 'An even film means devices behave alike from the center to the edge. That is what makes a full wafer of SnSe transistors or photodetectors practical.'
         : 'Thickness sets the band gap and resistance of 2D SnSe. When the film thins toward the edge, only the devices near the center match the design.',
-      facts: () => [['On target (within 1 monolayer)', good(on) + ' of ' + dev.length + ' devices'], ['Wafer', '7.5 × 5 cm']],
+      facts: () => [['On target (within 1 monolayer)', good(on) + ' of ' + dev.length + ' devices'], ['Wafer', '7.5 cm across']],
       set(n) {
         on = n; wave = 0; const g = plot($('#plot-dev'), { x: [2, 9], y: [0, 100], xl: 'Film thickness under the device (monolayers)', yl: 'Devices', xt: [3, 4, 5, 6, 7, 8], yt: [50, 100], left: true });
-        for (let b = 2; b < 9; b += .5) { const c = dev.filter(d => d.t[on] >= b && d.t[on] < b + .5).length; g.bar(b >= 7 ? 'bar good' : 'bar')(b, b + .5, c); }
+        for (let b = 2; b < 9; b += .5) { const c = dev.filter(d => Math.min(d.t[on], 7.99) >= b && Math.min(d.t[on], 7.99) < b + .5).length; g.bar(b >= 7 ? 'bar good' : 'bar')(b, b + .5, c); }
       },
       act() { wave = 0; },
       update(dt, instant) {
@@ -629,7 +681,7 @@
         return busy;
       },
       draw() {
-        box(-NX * P / 2 - 2, NX * P / 2 + 2, -2.5, 0, -NZ * P / 2 - 2, NZ * P / 2 + 2, C.mica);
+        disc(0, -2.5, 0, RW, 2.5, C.mica, .92);
         for (const d of dev) {
           const y = d.h * 1.1, deep = clamp((d.h - 2.5) / 5.5, 0, 1), lit = wave > d.r, c = lit ? (d.t[on] > 7 ? C.pass : C.off) : C.rest;
           box(d.x - 2.45, d.x + 2.45, 0, y, d.z - 2.45, d.z + 2.45, [mix(.80, .17, deep), mix(.86, .25, deep), mix(1, .88, deep)]);
@@ -647,15 +699,16 @@
     function text() {
       $('#dev-say').textContent = cur().say();
       const dl = $('#dev-facts'); dl.textContent = '';
+      const on = cur().pressed; $$('#dev-actions button').forEach((b, k) => { if (on) b.setAttribute('aria-pressed', on() === k); else b.removeAttribute('aria-pressed'); });
       for (const [a, b] of cur().facts()) { const w = document.createElement('div'), t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = a; d.textContent = b; w.append(t, d); dl.append(w); }
     }
     return {
-      get view() { return cur().view; }, get rad() { return cur().rad; }, get base() { return cur().base; }, get choice() { return cur().choice; },
+      get view() { return cur().view; }, get rad() { return cur().rad; }, fov: .42, get base() { return cur().base; }, get choice() { return cur().choice; },
       height: () => cur().height(), start() { this.pick(n); },
       pick(i) {
         n = i; const a = cur().actions; on = 1;
         $$('#dev-actions button').forEach((b, k) => { b.hidden = !a[k]; b.textContent = a[k] || ''; });
-        $('#dev-note').hidden = n === 2;
+        $('#dev-note').textContent = n === 2 ? 'Device counts are estimated from the deposition model.' : 'The curves show the expected trend, not measured device data.';
         cur().set(1); text();
       },
       set(v) { on = v; cur().set(v); text(); }, act(k) { cur().act(k); text(); },
@@ -685,9 +738,9 @@
     if (!w || !h) return;
     const dpr = Math.min(window.devicePixelRatio || 1, dprCap);
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
-    buf.a = buf.r = buf.b = 0; S.draw();
+    buf.a = buf.r = buf.b = buf.d = 0; S.draw();
 
-    const yaw = view.yaw + view.lx, pitch = clamp(view.pitch + view.ly, -.4, 1.45), fov = .42, tan = Math.tan(fov / 2), aspect = w / h;
+    const yaw = view.yaw + view.lx, pitch = clamp(view.pitch + view.ly, -.4, 1.45), fov = S.fov || .42, tan = Math.tan(fov / 2), aspect = w / h;
     const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
     const tall = view.h / 2 * cp + view.rad * .7 * Math.abs(sp) + view.rad * .16;
     const dist = Math.max(view.rad / aspect, tall) * 1.05 / tan + view.rad * .45;
@@ -708,7 +761,7 @@
     const solid = [], clear = [];
     for (let i = 0; i < buf.b; i += 10) (buf.boxes[i + 9] < 1 ? clear : solid).push(...buf.boxes.subarray(i, i + 10));
     gl.disable(gl.BLEND); gl.depthMask(true);
-    pass('boxes', solid.length, new Float32Array(solid)); pass('rods', buf.r, buf.rods);
+    pass('boxes', solid.length, new Float32Array(solid)); pass('discs', buf.d, buf.discs); pass('rods', buf.r, buf.rods);
     gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); pass('atoms', buf.a, buf.atoms); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
     gl.enable(gl.BLEND); gl.depthMask(false); gl.enable(gl.CULL_FACE); pass('boxes', clear.length, new Float32Array(clear)); gl.disable(gl.CULL_FACE);
     gl.depthMask(true);
