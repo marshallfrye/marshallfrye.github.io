@@ -944,15 +944,11 @@
     footer a { color: rgba(255,255,255,.3); }
     footer a:hover { color: rgba(255,255,255,.6); }
   </style>
-  <link rel="stylesheet" href="crystal.css">
-  <script src="crystal.js" defer></script>
+  <link rel="stylesheet" href="research-models.css">
+  <script src="research-models.js" defer></script>
 </head>
 <body>
 
-<dialog id="crystal-dialog" aria-labelledby="crystal-dialog-title">
-  <div class="crystal-dialog-bar"><h2 id="crystal-dialog-title">Crystal models</h2><form method="dialog"><button>Close</button></form></div>
-  <div class="crystal-dialog-body"></div>
-</dialog>
 <div id="progress" role="progressbar" aria-hidden="true"></div>
 <a class="skip-link" href="#main">Skip to main content</a>
 <div id="toast" role="status" aria-live="polite">Copied to clipboard</div>
@@ -1022,71 +1018,21 @@
         </a>
       </div>
     </div>
-    <div class="crystal-home">
-      <div class="crystal" id="crystal">
-        <div class="crystal-tabs" role="tablist" aria-label="Choose a crystal">
-          <button role="tab" id="tab-hzo" aria-controls="panel-hzo" aria-selected="true" data-model="hzo" data-alt="3D model of a ferroelectric hafnium zirconium oxide film. Arrow keys turn it, Enter switches a region.">HZO</button>
-          <button role="tab" id="tab-snse" aria-controls="panel-snse" aria-selected="false" data-model="snse" data-alt="3D model of layered tin selenide. Arrow keys turn it.">SnSe</button>
-          <button role="tab" id="tab-sfo" aria-controls="panel-sfo" aria-selected="false" data-model="sfo" data-alt="3D model of hexagonal scandium ferrite. Arrow keys turn it.">ScFeO<sub>3</sub></button>
-        </div>
-        <div class="crystal-view">
-          <img class="crystal-poster" src="crystal-poster.webp" width="1200" height="860" alt="Atomic model of a ferroelectric hafnium zirconium oxide film with two polarization domains">
-          <canvas tabindex="0" role="application"></canvas>
-          <p class="crystal-hint">Drag to turn. Tap the film to switch a region.</p>
-        </div>
-        <div class="crystal-panel with-loop" role="tabpanel" id="panel-hzo" aria-labelledby="tab-hzo" data-model="hzo">
-          <div>
-            <ul class="crystal-key">
-              <li><i style="--k:#4BA8F0"></i>Oxygen, polarized up</li>
-              <li><i style="--k:#2A1FD6"></i>Oxygen, polarized down</li>
-              <li><i style="--k:#A3AEBD"></i>Hf, Zr</li>
-            </ul>
-            <div class="crystal-control">
-              <label for="field">Electric field</label>
-              <input type="range" id="field" min="-100" max="100" value="0">
-            </div>
-            <div class="crystal-row"><button class="crystal-run" id="run-loop">Run a full loop</button><span class="crystal-note">Simplified model, not measured data.</span></div>
-          </div>
-          <svg class="crystal-loop" viewBox="0 0 120 92" role="img" aria-label="Polarization against electric field, drawn as the film switches">
-            <line x1="8" y1="42" x2="112" y2="42"/><line x1="60" y1="4" x2="60" y2="80"/>
-            <text x="60" y="90" text-anchor="middle">Electric field</text>
-            <text transform="translate(4 42) rotate(-90)" text-anchor="middle">Polarization</text>
-            <polyline class="loop-trace" points=""/><circle class="loop-dot" cx="60" cy="42" r="3.2"/>
-          </svg>
-        </div>
-        <div class="crystal-panel" role="tabpanel" id="panel-snse" aria-labelledby="tab-snse" data-model="snse" hidden>
-          <ul class="crystal-key"><li><i style="--k:#F0762B"></i>Sn</li><li><i style="--k:#2B3FE0"></i>Se</li></ul>
-          <div class="crystal-control">
-            <label for="layers">Film thickness <output id="layers-out" for="layers"></output></label>
-            <input type="range" id="layers" min="1" max="8" value="8">
-          </div>
-          <p class="crystal-note">Each layer is held to the next only by van der Waals forces. Move the slider to deposit the film one monolayer at a time.</p>
-        </div>
-        <div class="crystal-panel" role="tabpanel" id="panel-sfo" aria-labelledby="tab-sfo" data-model="sfo" hidden>
-          <ul class="crystal-key"><li><i style="--k:#2E9E5B"></i>Sc</li><li><i style="--k:#E0672A"></i>Fe</li><li><i style="--k:#CBD5E1"></i>O</li></ul>
-          <div class="crystal-control">
-            <label for="polar">Polar distortion <output id="polar-out" for="polar"></output></label>
-            <input type="range" id="polar" min="0" max="100" value="100">
-          </div>
-          <p class="crystal-note">Watch the scandium rows. They buckle as the iron-oxygen units tilt, and that buckling makes the crystal polar.</p>
-        </div>
-      </div>
-    </div>
     <div class="hero-stats" aria-label="Research statistics">
       <div class="stat-item">
         <span class="stat-unit">Publications</span>
-        <span class="stat-num" data-count="15">15</span>
+        <span class="stat-num" data-count="15">0</span>
         <span class="stat-label">Peer-reviewed</span>
       </div>
       <div class="stat-item">
         <span class="stat-unit">First Author</span>
-        <span class="stat-num" data-count="6">6</span>
+        <span class="stat-num" data-count="6">0</span>
         <span class="stat-label">Papers</span>
       </div>
       <hr class="stat-divider">
       <div class="stat-item">
         <span class="stat-unit">Films Deposited</span>
-        <span class="stat-num" data-count="400">400</span>
+        <span class="stat-num" data-count="400">0</span>
         <span class="stat-label">400+ across 6 material systems</span>
       </div>
       <div class="stat-item">
@@ -1158,7 +1104,7 @@
         <p class="card-index">01 / Interface &amp; Defect Engineering</p>
         <h3 class="card-title">Defect-Controlled Switching in HZO</h3>
         <p class="card-body">Oxygen vacancies and interfacial charge do not just degrade devices. They control how polarization switches. In Hf<sub>0.5</sub>Zr<sub>0.5</sub>O<sub>2</sub>, I have mapped how defect populations set the internal bias, coercive field, and remanent polarization.</p>
-        <button class="crystal-run card-model" data-open-model="hzo" aria-haspopup="dialog" hidden>Open the 3D model</button>
+        <button class="models-btn card-model" data-open-model="hzo" hidden>See the 3D model</button>
       </div>
     </div>
 
@@ -1170,8 +1116,8 @@
       <div class="card-content">
         <p class="card-index">02 / 2D Ferroelectrics</p>
         <h3 class="card-title">SnSe at the 2D Limit</h3>
-        <p class="card-body">SnSe is a van der Waals material with predicted structural transitions approaching the 2D limit. I developed wafer-scale PLD deposition with monolayer precision and reported the first bulk ferroelectric switching (P-E and PUND) measurements on this system.</p>
-        <button class="crystal-run card-model" data-open-model="snse" aria-haspopup="dialog" hidden>Open the 3D model</button>
+        <p class="card-body">SnSe is a van der Waals material with predicted structural transitions approaching the 2D limit. I developed wafer-scale PLD deposition with monolayer precision and made the first bulk ferroelectric switching (P-E and PUND) measurements on this system.</p>
+        <button class="models-btn card-model" data-open-model="snse" hidden>See the 3D model</button>
       </div>
     </div>
 
@@ -1184,7 +1130,7 @@
         <p class="card-index">03 / Hexagonal Ferrites</p>
         <h3 class="card-title">Metastable Rare-Earth Oxides</h3>
         <p class="card-body">Hexagonal ferrites have unique potential for multiferroic and polar photovoltaic applications. I used interfacial engineering to elucidate the stabilization mechanism of ScFeO<sub>3</sub> and expanded the approach to conductive substrates needed for devices.</p>
-        <button class="crystal-run card-model" data-open-model="sfo" aria-haspopup="dialog" hidden>Open the 3D model</button>
+        <button class="models-btn card-model" data-open-model="sfo" hidden>See the 3D model</button>
       </div>
     </div>
 
@@ -1197,9 +1143,65 @@
         <p class="card-index">04 / Photovoltaics &amp; Memory</p>
         <h3 class="card-title">Functional Devices</h3>
         <p class="card-body">Ferroic materials are not only exciting for their exotic physics, but also for emergent devices. By tuning material properties through defects and interface engineering, ferroic materials display unique promise for memory, sensing, and photodetector applications.</p>
+        <button class="models-btn card-model" data-open-model="devices" hidden>See the 3D model</button>
       </div>
     </div>
 
+  </div>
+
+  <div class="models" id="models" hidden>
+    <h3 class="models-title">Try the experiments</h3>
+    <p class="models-intro">Switch each change on and off to see what it does to the film, then see what it does to a device. Drag to turn a model.</p>
+    <div class="models-tabs" role="tablist" aria-label="Choose an experiment">
+      <button role="tab" id="tab-hzo" aria-controls="models-panel" aria-selected="true" data-model="hzo" data-alt="3D model of a hafnium zirconium oxide capacitor. Arrow keys turn it.">HZO interlayer</button>
+      <button role="tab" id="tab-snse" aria-controls="models-panel" aria-selected="false" data-model="snse" data-alt="3D model of tin selenide deposition by pulsed laser. Arrow keys turn it.">SnSe deposition</button>
+      <button role="tab" id="tab-sfo" aria-controls="models-panel" aria-selected="false" data-model="sfo" data-alt="3D model of a scandium ferrite film on platinum. Arrow keys turn it.">ScFeO<sub>3</sub> phases</button>
+      <button role="tab" id="tab-devices" aria-controls="models-panel" aria-selected="false" data-model="devices" data-alt="3D model of a device made from these films. Arrow keys turn it.">Devices</button>
+    </div>
+    <div class="models-stage">
+      <div class="models-view"><canvas tabindex="0" role="application"></canvas><div class="models-labels" aria-hidden="true"></div></div>
+      <div class="models-panel" role="tabpanel" id="models-panel" aria-labelledby="tab-hzo">
+        <div data-panel="devices" hidden>
+          <fieldset class="models-switch light" aria-label="Choose a device">
+            <label><input type="radio" name="device" checked><span>Memory</span></label>
+            <label><input type="radio" name="device"><span>Solar cell</span></label>
+            <label><input type="radio" name="device"><span>Wafer array</span></label>
+          </fieldset>
+        </div>
+        <fieldset class="models-switch" id="choice" aria-label="Compare"></fieldset>
+        <div data-panel="hzo">
+          <p class="models-say" id="hzo-say" aria-live="polite"></p>
+          <svg class="models-plot" id="plot-hzo" viewBox="0 0 300 184" role="img" aria-label="Polarization against electric field. The dashed loop is the other film."></svg>
+          <label class="models-range">Electric field <input type="range" id="field" min="-100" max="100" value="0"></label>
+          <div class="models-row"><button class="models-btn" id="run-loop">Run a full loop</button></div>
+          <dl class="models-facts"><div><dt>Coercive field</dt><dd id="ec"></dd></div><div><dt>Remanent polarization, 2P<sub>r</sub></dt><dd id="pr"></dd></div><div><dt>HZO structure</dt><dd>Orthorhombic, Pca2₁</dd></div></dl>
+          <ul class="models-key"><li><i style="--k:#4BA8F0"></i>Oxygen, polarized up</li><li><i style="--k:#2A1FD6"></i>Oxygen, polarized down</li><li><i style="--k:#A3AEBD"></i>Hf, Zr</li><li><i style="--k:#E5178F"></i>Trapped electron</li></ul>
+          <p class="models-note">Coercive fields and polarization are measured (<a href="https://arxiv.org/abs/2609.20482" target="_blank" rel="noopener"><u>arXiv:2609.20482</u></a>). Loop shapes are simplified, and layers are not drawn to scale.</p>
+        </div>
+        <div data-panel="snse" hidden>
+          <p class="models-say" id="snse-say" aria-live="polite"></p>
+          <svg class="models-plot" id="plot-snse" viewBox="0 0 300 184" role="img" aria-label="Film thickness across the wafer. The dashed line is the film grown without a mirror sweep."></svg>
+          <div class="models-row"><button class="models-btn" id="deposit">Deposit again</button></div>
+          <dl class="models-facts"><div><dt>Center to edge difference</dt><dd id="gradient"></dd></div><div><dt>SnSe structure</dt><dd>Orthorhombic, Pnma</dd></div></dl>
+          <ul class="models-key"><li><i style="--k:#F0762B"></i>Sn</li><li><i style="--k:#2B3FE0"></i>Se</li><li><i style="--k:#8B3DF5"></i>Plume</li><li><i style="--k:#FF9F1A"></i>Laser</li></ul>
+          <p class="models-note">Half and full sweep match the measured differences on a 7.5 cm wafer (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC13564916" target="_blank" rel="noopener"><u>Nano Letters</u></a>). The film without a sweep is estimated from the same plume model.</p>
+        </div>
+        <div data-panel="sfo" hidden>
+          <p class="models-say" id="sfo-say" aria-live="polite"></p>
+          <div class="models-row"><button class="models-btn" id="regrow">Deposit again</button></div>
+          <dl class="models-facts"><div><dt>Phase</dt><dd id="phase"></dd></div><div><dt>Polar</dt><dd id="polar"></dd></div><div><dt>Sc and Fe</dt><dd id="sites"></dd></div></dl>
+          <ul class="models-key"><li><i style="--k:#2E9E5B"></i>Sc</li><li><i style="--k:#E0672A"></i>Fe</li><li><i style="--k:#CBD5E1"></i>O</li><li><i style="--k:#C3C7CE"></i>Pt</li></ul>
+          <p class="models-note">Phases on (111) platinum from <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC13019661/" target="_blank" rel="noopener"><u>ACS Applied Electronic Materials</u></a>. Atom positions come from YMnO₃ and β-Fe₂O₃, which share these structures.</p>
+        </div>
+        <div data-panel="devices" hidden>
+          <p class="models-say" id="dev-say" aria-live="polite"></p>
+          <svg class="models-plot" id="plot-dev" viewBox="0 0 300 184" role="img" aria-label="Device response for the selected film"></svg>
+          <div class="models-row" id="dev-actions"><button class="models-btn"></button><button class="models-btn"></button></div>
+          <dl class="models-facts" id="dev-facts"></dl>
+          <p class="models-note">Concept device built from the film results. <span id="dev-note">The curves show the expected trend, not measured device data.</span></p>
+        </div>
+      </div>
+    </div>
   </div>
 </section>
 
