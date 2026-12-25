@@ -299,8 +299,8 @@
         $('#ec').textContent = FILM[on].ec.toFixed(2) + ' MV/cm';
         $('#pr').textContent = (FILM[on].pr * 2).toFixed(1) + ' µC/cm²';
         $('#hzo-say').textContent = on
-          ? 'Oxygen vacancies at the Al₂O₃ interfaces trap electrons. The charge holds the polarization in place, so it takes a much larger field to push the electrons across and flip the film.'
-          : 'One continuous 19 nm film. No charge is stored inside it, so the polarization flips at a low field.';
+          ? 'Oxygen vacancies at the HZO/Al₂O₃ interfaces trap electrons. This interface charge stabilizes the polarization, so a higher field is needed to drive the charge across the interlayer and switch the film.'
+          : 'A continuous 19 nm HZO film has no internal interfaces to trap charge, so the polarization switches at a lower coercive field.';
         this.run();
       },
       run() { auto = true; sweep = 0; trail = []; if (reduced.matches) { live(loop(FILM[on])); auto = false; } },
@@ -383,10 +383,10 @@
         if (d > R - 1.5 || p[2] > R * FLAT - 1.5) continue;
         atoms.push({ p, r, c: col, ion, layer: l * 2 + (h < .5 ? 0 : 1), rnd: rand(), fly: rand(), g: 0, x: d / cm, rim: d > R - 7 || p[2] > R * FLAT - 7 });
       }
-    const rim = atoms.filter(q => q.rim), bonds = bondsOf(rim, 2.95), sparks = Array.from({ length: 90 }, () => ({ t: rand(), a: rand() * 6.28, s: rand() }));
-    // One drawn flash stands for about 15 real pulses (275 pulses gave about 6 monolayers in the paper).
-    const PULSES = 24, PERIOD = .42, FLASH = .09, END = PULSES * PERIOD;
-    let mode = 2, T = 0, time = 0, shot = -1, hitX = 0, L = SWEEP[2], line, ghosts;
+    const rim = atoms.filter(q => q.rim), bonds = bondsOf(rim, 2.95), sparks = Array.from({ length: 60 }, () => ({ t: rand(), a: rand() * 6.28, s: rand() }));
+    // One drawn flash stands for about 5 real pulses (275 pulses gave about 6 monolayers in the paper).
+    const PULSES = 72, PERIOD = .14, FLASH = .05, PLUME = .36, END = PULSES * PERIOD;
+    let mode = 2, T = 0, time = 0, shot = -1, hitX = 0, hits = [], L = SWEEP[2], line, ghosts;
     const spot = () => L * REACH * Math.sin(time * 2.6);
     const profile = (L, s = 1) => { const o = []; for (let x = -HALF_CM; x <= 3.76; x += .25) o.push([x, thickness(x, 0, L) * s]); return o; };
     return {
@@ -401,17 +401,17 @@
         const drop = thickness(0, 0, L) - thickness(HALF_CM, 0, L);
         $('#gradient').textContent = (n ? '' : 'About ') + (n ? '~' + Math.round(drop) : Math.round(drop)) + (Math.round(drop) === 1 ? ' monolayer' : ' monolayers') + (n ? ', measured' : ', estimated');
         $('#snse-say').textContent = [
-          'With the mirror still, the laser always hits the same spot. The plume is strongest straight ahead, so the film grows thick in the middle and thin at the edges.',
-          'Half the sweep spreads the plume, but the edges still get less material than the center.',
-          'The moving mirror sweeps the plume from side to side while the wafer turns, so every part of the film receives nearly the same amount of material.'][n];
+          'With a stationary mirror, the laser ablates a single spot. The plume flux peaks along the target normal, so the film is thickest at the center and thins toward the edge.',
+          'A half sweep rasters the ablation spot over part of the target. The flux is broader, but the edge still receives less material than the center.',
+          'A full sweep rasters the ablation spot across the target while the substrate rotates. The time-averaged flux is nearly uniform over the wafer.'][n];
         this.run();
       },
-      run() { T = 0; time = 0; shot = -1; atoms.forEach(q => { q.g = 0; q.from = null; }); if (reduced.matches) { T = 1; time = END; } },
+      run() { T = 0; time = 0; shot = -1; hits = []; atoms.forEach(q => { q.g = 0; q.from = null; }); if (reduced.matches) { T = 1; time = END; } },
       update(dt, instant) {
         if (time < END) {
           time = Math.min(END, time + dt);
           const n = Math.min(PULSES - 1, Math.floor(time / PERIOD));
-          if (n !== shot) { shot = n; hitX = spot(); T = (n + 1) / PULSES; }   // each pulse launches one burst of material
+          if (n !== shot) { shot = n; hitX = spot(); hits.push([time, hitX]); if (hits.length > 3) hits.shift(); T = (n + 1) / PULSES; }   // each pulse launches one burst of material
         }
         let busy = time < END;
         for (const q of atoms) {
@@ -427,7 +427,7 @@
       },
       draw() {
         const firing = time < END && shot >= 0 && !reduced.matches, age = time - shot * PERIOD, s = firing && age < FLASH ? hitX : spot();
-        const turn = time / END * Math.PI * 4, ct = Math.cos(turn), st = Math.sin(turn);   // two full turns of the substrate
+        const turn = time / END * Math.PI, ct = Math.cos(turn), st = Math.sin(turn);   // half a turn of the substrate
         const at = p => [p[0] * ct + p[2] * st, p[1], p[2] * ct - p[0] * st];
         disc(0, 0, 0, R, 2.6, C.mica, FLAT, turn);
         for (const q of atoms) {
@@ -451,10 +451,12 @@
             rod(src, M, .7, .7, C.laser, C.laser, 2); rod(M, hit, .7, .5, C.laser, C.laser, 2);
             ball(hitX, FLOOR + .5, 0, 3.4, C.laser, 2);
           }
-          const u = age / PERIOD, grow = 1 - (1 - u) ** 2.2;   // the plume bursts outward, then fades before the next pulse
-          for (const q of sparks) {
-            const h = (.25 + .75 * q.t) * grow, wide = h * 13 * q.s;
-            ball(hitX + Math.cos(q.a) * wide, FLOOR + 1 + h * 42, Math.sin(q.a) * wide, (2.1 - 1.1 * q.t) * (1 - u) ** .8, C.plume, 2);
+          for (const [t0, x] of hits) {            // each plume bursts outward and fades while the next ones start
+            const u = (time - t0) / PLUME, grow = 1 - (1 - u) ** 2.2;
+            if (u < 1) for (const q of sparks) {
+              const h = (.25 + .75 * q.t) * grow, wide = h * 13 * q.s;
+              ball(x + Math.cos(q.a) * wide, FLOOR + 1 + h * 42, Math.sin(q.a) * wide, (2.1 - 1.1 * q.t) * (1 - u) ** .8, C.plume, 2);
+            }
           }
         }
       },
@@ -533,10 +535,10 @@
         on = n;
         $('#phase').textContent = on ? 'Hexagonal, P6₃cm' : 'Cubic bixbyite, Ia3̄';
         $('#polar').textContent = on ? 'Yes, along the growth direction' : 'No, the structure is centrosymmetric';
-        $('#sites').textContent = on ? 'Separate layers' : 'Mixed on the same sites';
+        $('#sites').textContent = on ? 'Ordered in alternating layers' : 'Disordered on shared sites';
         $('#sfo-say').textContent = on
-          ? 'Two atomic layers of wüstite, an iron oxide, give the film a matching oxygen lattice to grow on. ScFeO₃ then forms the metastable polar phase. Look for the scandium rows that buckle.'
-          : 'Deposited directly on platinum, ScFeO₃ falls into its ground state. Scandium and iron share the same sites, shown as two-color atoms, and the film is not polar.';
+          ? 'A wüstite bilayer acts as an epitaxial template and stabilizes the metastable hexagonal phase. Buckling of the scandium layers breaks inversion symmetry and gives a polarization along the growth direction.'
+          : 'Deposited directly on platinum, ScFeO₃ crystallizes in its ground-state bixbyite phase. Scandium and iron are disordered over the same cation sites, shown as two-color atoms, and the phase is nonpolar.';
         this.run();
       },
       run() {
@@ -562,13 +564,13 @@
     const curve = s => { const o = []; for (let v = -6; v <= 6.01; v += .15) o.push([v, S(v - s)]); return o; };
     return {
       view: [-.45, .24], rad: 44, height: () => 42, base: -16,
-      choice: ['HZO only', 'HZO with interlayer'], actions: NAMES, pressed: () => level,
-      say: () => on ? 'The interlayer widens the memory window, which leaves room for partially switched states between fully on and fully off. Each state holds its own threshold voltage, so one cell can store two bits.'
-        : 'Switching only some of the domains gives partial memory states. With HZO alone the window is narrow, so those states crowd together and are hard to tell apart.',
+      choice: ['HZO only', 'HZO with interlayer'], actions: () => NAMES, key: [['#E5178F', 'Electron'], ['#4BA8F0', 'Polarized up'], ['#2A1FD6', 'Polarized down']], pressed: () => level,
+      say: () => on ? 'Partial polarization switching sets intermediate threshold voltages. The interlayer raises the coercive field and widens the memory window, which separates these partial states and stabilizes multibit storage in a single cell.'
+        : 'Partial polarization switching sets intermediate threshold voltages. With the lower coercive field of HZO alone, the memory window is narrow and the partial states overlap.',
       facts: () => [['Memory window', on ? '3.2× wider (from 2 · Ec · t)' : 'Reference'], ['Four states', on ? 'Well separated, 2 bits per cell' : 'Overlapping'], ['Stored now', NAMES[level] + ', ' + ['no domains', '1/3 of domains', '2/3 of domains', 'all domains'][level] + ' switched']],
       set(n) {
         on = n;
-        const g = plot($('#plot-dev'), { x: [-6, 6], y: [0, 1.25], xl: 'Gate voltage', yl: 'Channel current', left: true });
+        const g = plot($('#plot-dev'), { x: [-6, 6], y: [0, 1.25], xl: 'Gate voltage', yl: 'Drain current', left: true });
         for (let i = 0; i < 4; i++) g.line('state', curve(vt(i)));
         live = g.line('trace'); g.line('span', [[vt(3), 1.07], [vt(0), 1.07]]); g.text(0, 1.13, 'Memory window'); dot = g.dot();
         live(curve(vt(level)));
@@ -608,43 +610,48 @@
 
   const solar = (() => {
     const X = 20, D = 13, H = 20, R = 34;
-    let on = 1, up = 1, p = 1, t = 0, line, amp = 1;
+    let on = 1, up = 1, p = 1, t = 0, line, amp = 1, light = 1, li = 1;   // li: light level, eased
     const rays = Array.from({ length: 16 }, (_, i) => ({ o: i / 16, x: (rand() * 2 - 1) * X * .85, z: D * (rand() * .9 + .1), y: 4 + rand() * (H - 8), a: rand() * 6.28 }));
     return {
       view: [-.36, .16], rad: 42, height: () => 36, base: -5,
-      choice: ['Cubic ScFeO₃', 'Polar ScFeO₃'], actions: ['Shine light', 'Flip polarization'],
-      say: () => on ? 'Light frees electrons and holes. In the polar phase the crystal itself pushes them to opposite sides, so current flows without a p–n junction. Flip the polarization and the current reverses.'
-        : 'Cubic ScFeO₃ has no polar direction, so it has no bulk photovoltaic effect. The freed electrons and holes find each other again and no net current flows.',
-      facts: () => [['Phase', on ? 'P6₃cm, grown on the interlayer' : 'Ia3̄, grown without it'], ['Photocurrent', on ? (up > 0 ? 'Flows one way' : 'Flows the other way') : 'None from the bulk effect']],
-      set(n) { on = n; const g = plot($('#plot-dev'), { x: [-1, 1], y: [-1, 1], xl: 'Voltage', yl: 'Current under light' });
-        g.line('ghost', [[-1, -.8], [1, .8]]); g.text(.62, .72, 'Dark'); line = g.line('trace'); this.move = true; },
-      act(n) { if (n) up = -up; },
+      choice: ['Cubic ScFeO₃', 'Polar ScFeO₃'], key: [['#FFC400', 'Photon'], ['#E5178F', 'Electron'], ['#0EA5A0', 'Hole']],
+      actions: () => [light ? 'Turn light off' : 'Turn light on', 'Reverse polarization'],
+      say: () => !light ? 'In the dark there are no photogenerated carriers, so the short-circuit current is zero' + (on ? ' even though the film stays polarized.' : '.')
+        : on ? 'Photons above the band gap generate electron–hole pairs. In polar P6₃cm ScFeO₃, the bulk photovoltaic effect and the depolarization field can separate them without a p–n junction. Reversing the polarization reverses the photocurrent.'
+        : 'Bixbyite ScFeO₃ is centrosymmetric, so symmetry forbids a bulk photovoltaic effect. Photogenerated electron–hole pairs recombine, with no net short-circuit current.',
+      facts: () => [['Phase', on ? 'P6₃cm, polar' : 'Ia3̄, centrosymmetric'], ['Short-circuit photocurrent', !light ? 'Zero in the dark' : on ? (up > 0 ? 'Negative' : 'Positive') : 'Zero by symmetry']],
+      set(n) { on = n; const g = plot($('#plot-dev'), { x: [-1, 1], y: [-1, 1], xl: 'Voltage', yl: 'Current density' });
+        g.line('ghost', [[-1, -.4], [1, .4]]); g.text(.84, .2, 'Dark'); line = g.line('trace'); this.move = true; },
+      act(n) { if (n) up = -up; else light = 1 - light; },
       update(dt, instant) {
         const goal = up, d = goal - p, da = on - amp;
         p = Math.abs(d) < .005 || instant ? goal : p + d * (1 - Math.exp(-dt * 5));
         amp = Math.abs(da) < .005 || instant ? on : amp + da * (1 - Math.exp(-dt * 5));
-        t += dt; const s = -.45 * p * amp; line([[-1, clamp(-.8 + s, -1, 1)], [1, clamp(.8 + s, -1, 1)]].map(([x, y]) => [clamp((y - s) / .8, -1, 1), y]));
-        return p !== goal || amp !== on || (!instant && running8());
+        li = Math.abs(light - li) < .005 || instant ? light : li + (light - li) * (1 - Math.exp(-dt * 7));
+        t += dt; const s = -.4 * p * amp * li, m = .4 + .3 * li, at = y => [(y - s) / m, y];     // light adds photoconductivity and, if polar, an offset
+        line([m + s > 1 ? at(1) : [1, m + s], s - m < -1 ? at(-1) : [-1, s - m]]);
+        return p !== goal || amp !== on || li !== light || (light > 0 && !instant);
       },
       draw() {
-        const film = C.Fe.map((v, i) => mix(mix(v, C.Sc[i], .5), [.55, .72, .92][i], amp)), lit = reduced.matches || active > 0;
+        const film = C.Fe.map((v, i) => mix(mix(v, C.Sc[i], .5), [.55, .72, .92][i], amp)), lit = li > .05;
         box(-X, X, -5, 0, -D, D, C.Pt);
         if (amp > .5) box(-X, X, 0, 1, -D, D, C.Fe);
         box(-X, X, H, H + 2, -D, D, C.glass, .75); box(-X, X, 1, H, -D, D, film, .34);
         for (const x of [-12, 0, 12]) arrow(x, H / 2 + .5, -2, p * amp * 12, C.gold, 1.05);
-        const wire = C.W, glow = lit ? Math.abs(p * amp) : 0;
+        const wire = C.W, glow = li * Math.abs(p * amp);
         rod([X, H + 1, 0], [R, H + 1, 0], .5, .5, wire); rod([R, H + 1, 0], [R, -2.5, 0], .5, .5, wire); rod([R, -2.5, 0], [X, -2.5, 0], .5, .5, wire);
         ball(R, H / 2, 0, 3.4, [mix(.75, 1, glow), mix(.78, .78, glow), mix(.82, .1, glow)], glow > .3 ? 2 : 1);
         if (!lit) return;
         for (const q of rays) {
           const s = mod1(q.o + t * .22), fall = Math.min(1, s / .4), top = H + 24;
-          if (s < .4) { const y = mix(top, q.y, fall), dx = (y - q.y) * .35; rod([q.x - dx, y, q.z], [q.x - dx - 1.5, y + 4.3, q.z], .3, .3, C.photon, C.photon, 2); continue; }
-          const g = (s - .4) / .6, fade = Math.min(1, (1 - g) * 5) * 1.05;
-          if (amp > .5) { ball(q.x - .8, clamp(q.y - g * p * 20, 1.6, H - .6), q.z, fade, C.electron, 2); ball(q.x + .8, clamp(q.y + g * p * 20, 1.6, H - .6), q.z, fade, C.hole, 2); }
+          if (s < .4) { const y = mix(top, q.y, fall), dx = (y - q.y) * .35; rod([q.x - dx, y, q.z], [q.x - dx - 1.5, y + 4.3, q.z], .3 * li, .3 * li, C.photon, C.photon, 2); continue; }
+          const g = (s - .4) / .6, fade = Math.min(1, (1 - g) * 5) * 1.05 * li;
+          if (amp > .5) {   // the depolarization field points against P, so electrons drift along P and holes against it
+            ball(q.x - .8, clamp(q.y + g * p * 20, 1.6, H - .6), q.z, fade, C.electron, 2); ball(q.x + .8, clamp(q.y - g * p * 20, 1.6, H - .6), q.z, fade, C.hole, 2); }
           else { const w = Math.sin(g * Math.PI) * 2.6; ball(q.x + Math.cos(q.a) * w, q.y + Math.sin(q.a) * w, q.z, fade * (g < .97), C.electron, 2); ball(q.x - Math.cos(q.a) * w, q.y - Math.sin(q.a) * w, q.z, fade * (g < .97), C.hole, 2); }
         }
         if (glow > .3) for (let i = 0; i < 9; i++) {
-          const L = [R - X, H + 3.5, R - X], tot = L[0] * 2 + L[1]; let s = mod1(i / 9 + t * .13 * Math.sign(p)) * tot;
+          const L = [R - X, H + 3.5, R - X], tot = L[0] * 2 + L[1]; let s = mod1(i / 9 - t * .13 * Math.sign(p)) * tot;
           const q = s < L[0] ? [R - (L[0] - s), -2.5] : s < L[0] + L[1] ? [R, -2.5 + s - L[0]] : [R - (s - L[0] - L[1]), H + 1];
           ball(q[0], q[1], 0, .95, C.electron, 2);
         }
@@ -666,9 +673,9 @@
     let on = 1, wave = 9;
     return {
       view: [-.5, .72], rad: 45, height: () => 9,
-      choice: ['No mirror sweep', 'Mirror sweep'], actions: ['Test the wafer'],
-      say: () => on ? 'An even film means devices behave alike from the center to the edge. That is what makes a full wafer of SnSe transistors or photodetectors practical.'
-        : 'Thickness sets the band gap and resistance of 2D SnSe. When the film thins toward the edge, only the devices near the center match the design.',
+      choice: ['No mirror sweep', 'Mirror sweep'], actions: () => ['Test the wafer'], key: [['#1FA463', 'On target'], ['#AEB6C2', 'Off target']],
+      say: () => on ? 'A uniform film gives every device nearly the same band gap and resistance, which is needed for wafer-scale SnSe transistors and photodetectors.'
+        : 'The band gap and resistance of few-layer SnSe depend on thickness. When the film thins toward the edge, only devices near the center meet the target.',
       facts: () => [['On target (within 1 monolayer)', good(on) + ' of ' + dev.length + ' devices'], ['Wafer', '7.5 cm across']],
       set(n) {
         on = n; wave = 0; const g = plot($('#plot-dev'), { x: [2, 9], y: [0, 100], xl: 'Film thickness under the device (monolayers)', yl: 'Devices', xt: [3, 4, 5, 6, 7, 8], yt: [50, 100], left: true });
@@ -699,15 +706,17 @@
     function text() {
       $('#dev-say').textContent = cur().say();
       const dl = $('#dev-facts'); dl.textContent = '';
-      const on = cur().pressed; $$('#dev-actions button').forEach((b, k) => { if (on) b.setAttribute('aria-pressed', on() === k); else b.removeAttribute('aria-pressed'); });
+      const a = cur().actions(), on = cur().pressed;
+      $$('#dev-actions button').forEach((b, k) => { b.hidden = !a[k]; b.textContent = a[k] || ''; });
+      $$('#dev-actions button').forEach((b, k) => { if (on) b.setAttribute('aria-pressed', on() === k); else b.removeAttribute('aria-pressed'); });
       for (const [a, b] of cur().facts()) { const w = document.createElement('div'), t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = a; d.textContent = b; w.append(t, d); dl.append(w); }
     }
     return {
       get view() { return cur().view; }, get rad() { return cur().rad; }, fov: .42, get base() { return cur().base; }, get choice() { return cur().choice; },
       height: () => cur().height(), start() { this.pick(n); },
       pick(i) {
-        n = i; const a = cur().actions; on = 1;
-        $$('#dev-actions button').forEach((b, k) => { b.hidden = !a[k]; b.textContent = a[k] || ''; });
+        n = i; on = 1;
+        $('#dev-key').replaceChildren(...cur().key.map(([c, name]) => { const l = document.createElement('li'), k = document.createElement('i'); k.style.setProperty('--k', c); l.append(k, name); return l; }));
         $('#dev-note').textContent = n === 2 ? 'Device counts are estimated from the deposition model.' : 'The curves show the expected trend, not measured device data.';
         cur().set(1); text();
       },
