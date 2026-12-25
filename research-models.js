@@ -256,12 +256,13 @@
     for (let i = 0; i < N; i++) { const u = (i + .5) / N; spread.push(1 + .085 * Math.log(u / (1 - u))); }
     for (let i = N - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [spread[i], spread[j]] = [spread[j], spread[i]]; }
     const ops = [(x, y, z) => [x, y, z], (x, y, z) => [-x, -y, z + .5], (x, y, z) => [x + .5, -y, z], (x, y, z) => [-x + .5, y, z + .5]];
-    const sites = [[.032, .267, .257, .243, .95, C.metal, C.metal, 1], [.389, .068, .112, .388, .92, C.down, C.up, -1], [.267, .537, .508, .492, .55, C.rest, C.rest, -1]];
+    // x, y, then z polarized down and up. Oxygen is negative, so it moves against the field, across the metal plane.
+    const sites = [[.032, .267, .243, .257, .95, C.metal, 1], [.389, .068, .388, .112, .92, C.up, -1], [.267, .537, .492, .508, .55, C.rest, -1]];
     const atoms = [], al = [], charge = [];
     for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) for (let j = 0; j < 4; j++) for (const s of sites) for (const op of ops) {
       const d = op(s[0], s[1], s[2]), u = op(s[0], s[1], s[3]), w = Math.floor(d[2]);
       const p = [(mod1(d[0]) + i) * a - X, (d[2] - w + j) * c, (mod1(d[1]) + k) * b - Z];
-      atoms.push({ p, y1: (u[2] - w + j) * c, upper: j > 1, col: i * nz + k, r: s[4], c0: s[5], c1: s[6], ion: s[7],
+      atoms.push({ p, y1: (u[2] - w + j) * c, upper: j > 1, col: i * nz + k, r: s[4], c: s[5], ion: s[6],
         ao: 1 - .28 * clamp(Math.min(X - Math.abs(p[0]), Z - Math.abs(p[2])) / 5, 0, 1) });
     }
     const pairs = bondsOf(atoms, 2.42).concat(bondsOf(atoms.map(q => ({ ...q, p: [q.p[0], q.y1, q.p[2]] })), 2.42));
@@ -335,10 +336,10 @@
       draw() {
         const gap = GAP * k, top = half * 2 + gap, m = mean(), qm = charge.reduce((s, q) => s + q.y, 0) / charge.length * 2 - 1;
         const pos = atoms.map(q => [q.p[0], mix(q.p[1], q.y1, v[q.col]) + (q.upper ? gap : 0), q.p[2]]);
-        atoms.forEach((q, i) => ball(...pos[i], q.r, q.c0.map((x, n) => mix(x, q.c1[n], v[q.col])), q.ao));
+        atoms.forEach((q, i) => ball(...pos[i], q.r, q.c, q.ao));
         for (const [i, j] of bonds) {
           const L = Math.hypot(pos[i][0] - pos[j][0], pos[i][1] - pos[j][1], pos[i][2] - pos[j][2]), r = .13 * clamp((2.7 - L) / .3, 0, 1);
-          if (r > .01) rod(pos[i], pos[j], r, r, atoms[i].c0, C.rest);
+          if (r > .01) rod(pos[i], pos[j], r, r, atoms[i].c, C.rest);
         }
         box(-X - .8, X + .8, -7, -1.6, -Z - .8, Z + .8, C.W); box(-X - .8, X + .8, top + 1.2, top + 6.6, -Z - .8, Z + .8, C.W);
         if (k > .05) {
