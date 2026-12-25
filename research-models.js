@@ -5,11 +5,11 @@
    · Hf0.5Zr0.5O2, Pca2_1, both polarization states: calculated HfO2 values,
      Materlik et al., J. Appl. Phys. 117, 134109 (2015), arXiv:1507.00588, Table I.
    · SnSe, Pnma, 295 K: arXiv:1502.04599, Table I.
-   · ScFeO3, P6_3cm: positions of isostructural YMnO3 (arXiv:1008.3042, Table IV)
-     in the film's cell, a = 5.85 Å (par.nsf.gov/servlets/purl/10325576), c = 11.7 Å.
-   · ScFeO3, Ia-3 bixbyite, mixed Sc/Fe: positions of isostructural beta-Fe2O3
-     (arXiv:2606.17842, Table I) in the ScFeO3 cell, a = 9.629 Å.
-   · Fe2O3 interlayer, Fm-3m (111) bilayer, and Pt, Fm-3m (111): ideal close-packed
+   · ScFeO3, P6_3cm: idealized site positions for this structure type in the film's
+     cell, a = 5.85 Å (par.nsf.gov/servlets/purl/10325576), c = 11.7 Å.
+   · ScFeO3, Ia-3 bixbyite, mixed Sc/Fe: idealized site positions for this structure
+     type in the ScFeO3 cell, a = 9.629 Å.
+   · Wüstite interlayer, Fm-3m (111) bilayer, and Pt, Fm-3m (111): ideal close-packed
      layers. The interlayer spacing follows the 3.8% mismatch in the paper.
    · Al2O3 interlayer: amorphous, so its atoms are placed at random.
 
@@ -247,9 +247,9 @@
       const p = [(rand() * 2 - 1) * X, 1.4 + rand() * (GAP - 2.8), (rand() * 2 - 1) * Z];
       if (al.every(q => Math.hypot(p[0] - q.p[0], p[1] - q.p[1], p[2] - q.p[2]) > 1.75)) al.push({ p, metal: al.length % 5 < 2 });
     }
-    for (let i = 0; i < 12; i++) {                 // interface electrons, most along the visible front edge
-      const front = i % 4 !== 3;
-      charge.push({ x: (-.88 + 1.76 * ((i * 5) % 12) / 11) * X, z: front ? Z + .5 : (rand() - .5) * Z, th: spread[i * 2 % N], y: 0, to: 0 });
+    for (let i = 0; i < 64; i++) {                 // interface electrons, most along the two visible edges
+      const u = rand() * 2 - 1, edge = i % 8 < 4 ? [(-1 + 2 * (i + .5) / 64 + u * .03) * X, Z + .35] : i % 8 < 6 ? [X + .35, u * Z] : [u * X, (rand() * 2 - 1) * Z];
+      charge.push({ x: edge[0], z: edge[1], jit: rand() * .9, th: spread[(i * 7) % N], y: 0, to: 0 });
     }
     const goal = new Float32Array(N), v = new Float32Array(N);
     let on = 1, k = 1, E = 0, sweep = 0, auto = false, live, dot, ghost, mark, trail = [], drag = false;
@@ -323,7 +323,7 @@
           al.forEach(q => ball(q.p[0], y + q.p[1] * k, q.p[2], (q.metal ? .72 : .55) * k, q.metal ? C.Al : C.rest));
           box(-X, X, y + .3, y + gap - .3, -Z, Z, C.slabAl, .5 * k);
           if (k > .9) for (const q of charge) {
-            const t = smooth(q.y); ball(q.x, mix(y + .5, y + gap - .5, t), q.z, 1.15, C.electron, 2);
+            const t = smooth(q.y); ball(q.x, mix(y + .35 + q.jit, y + gap - .35 - q.jit, t), q.z, .5, C.electron, 2);
           }
         }
         for (const y of k > .3 ? [half / 2, half * 1.5 + gap] : [half]) arrow(-X - 6, y, Z, m * 8.5, C.gold, 1.15);
@@ -350,7 +350,7 @@
     return 8 * f(x, z) / f(0, 0);
   }
   const snse = (() => {
-    const a = 11.501, b = 4.153, c = 4.445, nx = 22, nz = 4, W = nx * b / 2, D = nz * c / 2, cm = W / HALF_CM, FLOOR = -74;
+    const a = 11.501, b = 4.153, c = 4.445, nx = 32, nz = 5, W = nx * b / 2, D = nz * c / 2, cm = W / HALF_CM, FLOOR = -84, REACH = 11.2;   // REACH: drawn plume travel per cm of sweep
     const ops = [(x, z) => [x, .25, z], (x, z) => [-x + .5, .75, z + .5], (x, z) => [-x, .75, -z], (x, z) => [x + .5, .25, -z + .5]];
     const atoms = [];
     for (let l = 0; l < 4; l++) for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++)
@@ -361,10 +361,10 @@
       }
     const bonds = bondsOf(atoms, 2.95), sparks = Array.from({ length: 46 }, () => ({ t: rand(), a: rand() * 6.28, s: rand() }));
     let mode = 2, T = 0, time = 0, L = SWEEP[2], line, ghosts;
-    const spot = () => L * cm * Math.sin(time * 2.6);
+    const spot = () => L * REACH * Math.sin(time * 2.6);
     const profile = (L, s = 1) => { const o = []; for (let x = -HALF_CM; x <= 3.76; x += .25) o.push([x, thickness(x, 0, L) * s]); return o; };
     return {
-      view: [-.2, -.03], rad: 80, height: () => 78, base: FLOOR,
+      view: [-.2, -.03], rad: 86, height: () => 88, base: FLOOR,
       choice: ['No mirror sweep', 'Half sweep', 'Full sweep'],
       start() { this.set(2); },
       set(n) {
@@ -397,7 +397,7 @@
       },
       draw() {
         const s = spot(), firing = T < 1 && !reduced.matches;
-        box(-W - 2, W + 2, 0, 3, -D - 2, D + 2, C.mica);
+        box(-W - 3, W + 3, 0, 3.5, -D - 5, D + 5, C.mica);
         for (const q of atoms) {
           if (q.g <= 0) continue;
           const e = 1 - (1 - q.g) ** 1.6;
@@ -405,7 +405,7 @@
         }
         for (const [i, j] of bonds) if (atoms[i].g >= 1 && atoms[j].g >= 1) rod(atoms[i].p, atoms[j].p, .16, .16, atoms[i].c, atoms[j].c);
         // target, mirror, beam and plume
-        const R = 84, M = [70, FLOOR + 34, 34];
+        const R = 84, M = [84, FLOOR + 30, 36];
         rod([0, FLOOR, 0], [0, FLOOR - 5, 0], 0, 0.01, C.target);
         box(-R, R, FLOOR - 5, FLOOR, -11, 11, C.target);
         const hit = [s, FLOOR, 0], src = [M[0] + 8, 14, M[2]], unit = v => { const l = Math.hypot(...v); return v.map(x => x / l); };
@@ -421,13 +421,13 @@
           }
         }
       },
-      labels: () => [['Wafer', -W - 9, 1.5, 0], ['Target', -56, FLOOR - 11, 11], ['Mirror', 70, FLOOR + 46, 34]]
+      labels: () => [['Wafer', -W + 6, 9, D], ['Target', -60, FLOOR - 11, 11], ['Mirror', 84, FLOOR - 13, 36]]
     };
     function thicknessAt(x) { const k = mode * 1000 + Math.round((x + 4) * 20); return cache[k] || (cache[k] = thickness(x, 0, L)); }
   })();
   var cache = {};
 
-  /* ═══ 3. ScFeO3 with and without the Fe2O3 interlayer ═══ */
+  /* ═══ 3. ScFeO3 with and without the wüstite interlayer ═══ */
   const sfo = (() => {
     const X = 12.6, Z = 10.6, keep = p => Math.abs(p[0]) < X && Math.abs(p[2]) < Z;
     const plane = (d, y, r, c, ion, shift) => {    // one close-packed layer
@@ -439,7 +439,7 @@
       return o;
     };
     const pt = [...plane(2.775, -6.8, 1.32, C.Pt, 0, 0), ...plane(2.775, -4.53, 1.32, C.Pt, 0, 1), ...plane(2.775, -2.26, 1.32, C.Pt, 0, 2)];
-    const inter = [...plane(3.25, 0, .8, C.Fe, 1, 0), ...plane(3.25, 1.2, .45, C.rest, -1, 1), ...plane(3.25, 2.4, .8, C.Fe, 1, 2), ...plane(3.25, 3.6, .45, C.rest, -1, 0)];
+    const inter = [...plane(3.25, 0, .8, C.Fe, 1, 0), ...plane(3.25, 1.25, .45, C.rest, -1, 1), ...plane(3.25, 2.5, .8, C.Fe, 1, 2), ...plane(3.25, 3.75, .45, C.rest, -1, 0)];
 
     const hexagonal = (() => {
       const a = 5.85, c = 11.7, n = 7;
@@ -490,7 +490,7 @@
     const film = () => on ? hexagonal : bixbyite;
     return {
       view: [-.1, .07], rad: 23, height: () => on ? 30 : 25, base: -8,
-      choice: ['Without interlayer', 'With Fe₂O₃ interlayer'],
+      choice: ['Without interlayer', 'With wüstite interlayer'],
       start() { this.set(1); },
       set(n) {
         on = n;
@@ -498,12 +498,12 @@
         $('#polar').textContent = on ? 'Yes, along the growth direction' : 'No, the structure is centrosymmetric';
         $('#sites').textContent = on ? 'Separate layers' : 'Mixed on the same sites';
         $('#sfo-say').textContent = on
-          ? 'Two atomic layers of iron oxide give the film a matching oxygen lattice to grow on. ScFeO₃ then forms the metastable polar phase. Look for the scandium rows that buckle.'
+          ? 'Two atomic layers of wüstite, an iron oxide, give the film a matching oxygen lattice to grow on. ScFeO₃ then forms the metastable polar phase. Look for the scandium rows that buckle.'
           : 'Deposited directly on platinum, ScFeO₃ falls into its ground state. Scandium and iron share the same sites, shown as two-color atoms, and the film is not polar.';
         this.run();
       },
       run() {
-        inter.forEach(q => { q.g = 0; q.wait = q.p[1] / 3.6 * .5 + rand() * .3; });
+        inter.forEach(q => { q.g = 0; q.wait = q.p[1] / 3.75 * .5 + rand() * .3; });
         film().forEach(q => { q.g = 0; q.wait = (on ? 1.1 : .1) + q.p[1] / 15 * 2.4 + rand() * .3; });
       },
       update: (dt, instant) => { const a = on && landing(inter, dt, instant), b = landing(film(), dt, instant); return a || b; },
@@ -512,7 +512,7 @@
         if (on) { drawLanded(inter, bonds.i, 0); drawLanded(hexagonal, bonds.h, 5.6); const done = hexagonal.reduce((s, q) => s + (q.g >= 1), 0) / hexagonal.length; arrow(X + 4, 13, 0, 11 * smooth(done * 2 - 1), C.gold, 1); }
         else drawLanded(bixbyite, bonds.b, .3);
       },
-      labels: () => [['Pt', -X - 3, -4.5, Z], on ? ['Fe₂O₃', -X - 3.6, 2, Z] : null, ['ScFeO₃', -X - 3.8, on ? 13 : 8, Z], on ? ['Polarization', X + 6, 4, 0] : null].filter(Boolean)
+      labels: () => [['Pt', -X - 3, -4.5, Z], on ? ['Wüstite', -X - 4, 2, Z] : null, ['ScFeO₃', -X - 3.8, on ? 13 : 8, Z], on ? ['Polarization', X + 6, 4, 0] : null].filter(Boolean)
     };
   })();
 
@@ -549,7 +549,7 @@
         for (const x of [-8, 0, 8]) if (k > .5) { arrow(x, 2 + half / 2, D, p * half * .8, C.gold, .8); arrow(x, y2 + half / 2, D, p * half * .8, C.gold, .8); } else arrow(x, 2 + H / 2, D, p * 13, C.gold, .9);
         box(-14, 14, 2, y1, -D, D - 2, C.up); box(-14, 14, y2, 2 + H, -D, D - 2, C.up);
         if (g > .1) box(-14, 14, y1, y2, -D, D - 2, C.slabAl);
-        if (k > .9) for (let i = 0; i < 8; i++) ball(-12 + i * 3.4, p < 0 ? y2 - .3 : y1 + .3, D - 1.6, .8, C.electron, 2);
+        if (k > .9) for (let i = 0; i < 22; i++) ball(-13 + i * 1.24, p < 0 ? y2 - .5 + (i % 3) * .2 : y1 + .5 - (i % 3) * .2, D - 1.7, .42, C.electron, 2);
         box(-14, 14, 2 + H, 8 + H, -D, D - 2, C.W);
       },
       labels: () => [['Gate', 0, 5 + H, D - 1.6, 'on'], ['Source', -24, -2.2, D + .5, 'on'], ['Drain', 24, -2.2, D + .5, 'on'], ['HZO', -14, 2 + H / 4, -2, 'on']]
