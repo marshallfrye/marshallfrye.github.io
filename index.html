@@ -34,7 +34,7 @@
       --c-primary:    #18181B;
       --c-secondary:  #3F3F46;
       --c-muted:      #71717A;
-      --c-muted-lt:   #A1A1AA;
+      --c-muted-lt:   #6B6B75; /* was #A1A1AA, failed WCAG AA contrast */
       --c-border:     #E4E4E7;
       --c-border-mid: #D4D4D8;
       --c-accent:     #2563EB;
@@ -410,6 +410,11 @@
     @media (max-width: 600px) {
       .hero-stats { grid-template-columns: 1fr 1fr; }
     }
+    @media (max-width: 400px) {
+      .hero-inner { grid-template-columns: minmax(0, 1fr); padding-left: var(--sp-4); padding-right: var(--sp-4); }
+      .hero-stats { padding: var(--sp-6) var(--sp-4); gap: var(--sp-4); }
+      .stat-num { font-size: var(--ts-3xl); }
+    }
 
     /* ══════════════════════════
        ABOUT
@@ -428,7 +433,7 @@
       position: relative;
     }
     .about-photo {
-      width: 100%;
+      width: 100%; height: auto;
       aspect-ratio: 3/4;
       object-fit: cover;
       object-position: center top;
@@ -532,6 +537,7 @@
       overflow: hidden; background: var(--c-bg-alt);
       position: relative; flex-shrink: 0;
     }
+    .card-img-wrap picture { display: contents; }
     .card-img-wrap img {
       width: 100%; height: 100%; object-fit: cover;
       display: block; loading: lazy;
@@ -857,7 +863,7 @@
     .contact-label {
       font-family: var(--ff-mono); font-size: var(--ts-xs);
       font-weight: 500; letter-spacing: .14em; text-transform: uppercase;
-      color: rgba(255,255,255,.35); margin-bottom: var(--sp-3);
+      color: rgba(255,255,255,.6); margin-bottom: var(--sp-3);
       display: flex; align-items: center; gap: var(--sp-2);
     }
     .contact-label::before {
@@ -900,13 +906,13 @@
     }
     .contact-link-sub {
       font-family: var(--ff-mono); font-size: var(--ts-xs);
-      color: rgba(255,255,255,.35); letter-spacing: .04em;
+      color: rgba(255,255,255,.6); letter-spacing: .04em;
       display: none;
     }
     .contact-badge {
       font-family: var(--ff-mono); font-size: .625rem;
       font-weight: 500; letter-spacing: .1em; text-transform: uppercase;
-      color: rgba(255,255,255,.3);
+      color: rgba(255,255,255,.6);
       border: 1px solid rgba(255,255,255,.12);
       padding: .2rem .5rem; border-radius: var(--r-sm);
       transition: color var(--dur-fast), border-color var(--dur-fast);
@@ -936,13 +942,13 @@
 
     /* ─── Footer ─── */
     footer {
-      background: #000; color: rgba(255,255,255,.25);
+      background: #000; color: rgba(255,255,255,.6);
       padding: var(--sp-6) var(--sp-8); text-align: center;
       font-family: var(--ff-mono); font-size: var(--ts-xs);
       letter-spacing: .04em;
     }
-    footer a { color: rgba(255,255,255,.3); }
-    footer a:hover { color: rgba(255,255,255,.6); }
+    footer a { color: rgba(255,255,255,.8); text-decoration: underline; text-underline-offset: 2px; }
+    footer a:hover { color: #fff; }
   </style>
   <link rel="stylesheet" href="research-models.css">
   <script src="research-models.js" defer></script>
@@ -1058,7 +1064,7 @@
   <h2 class="section-title">About <strong>Me</strong></h2>
   <div class="about-grid">
     <div class="about-photo-wrap reveal">
-      <img class="about-photo" src="headshot.jpg" alt="Marshall B. Frye, PhD candidate in Materials Science and Engineering at Georgia Tech">
+      <img class="about-photo" src="headshot.jpg" width="800" height="1200" alt="Marshall B. Frye, PhD candidate in Materials Science and Engineering at Georgia Tech">
       <p class="about-photo-label">Marshall B. Frye &nbsp;·&nbsp; Georgia Tech</p>
     </div>
     <div class="about-text">
@@ -1097,7 +1103,7 @@
 
     <div class="research-card">
       <div class="card-img-wrap">
-        <img src="HZO Fig.png" alt="Ferroelectric switching and defect characterization in HfZrO2 thin films" loading="lazy">
+        <picture><source srcset="hzo-fig.webp" type="image/webp"><img src="hzo-fig.png" width="1200" height="667" alt="Ferroelectric switching and defect characterization in HfZrO2 thin films" loading="lazy"></picture>
         <span class="card-img-label">Defect-mediated switching in Hf<sub>0.5</sub>Zr<sub>0.5</sub>O<sub>2</sub></span>
       </div>
       <div class="card-content">
@@ -1110,7 +1116,7 @@
 
     <div class="research-card">
       <div class="card-img-wrap">
-        <img src="SnSe Fig.png" alt="PLD deposition of 2D SnSe thin films showing crystal structure evolution and ferroelectric P-E hysteresis" loading="lazy">
+        <picture><source srcset="snse-fig.webp" type="image/webp"><img src="snse-fig.png" width="612" height="368" alt="PLD deposition of 2D SnSe thin films showing crystal structure evolution and ferroelectric P-E hysteresis" loading="lazy"></picture>
         <span class="card-img-label">PLD growth &amp; ferroelectric switching in 2D SnSe</span>
       </div>
       <div class="card-content">
@@ -1123,7 +1129,7 @@
 
     <div class="research-card">
       <div class="card-img-wrap">
-        <img src="SFO Fig.png" alt="ScFeO3 hexagonal ferrite thin film growth and characterization" loading="lazy" style="object-fit: contain; background: var(--c-surface);">
+        <picture><source srcset="sfo-fig.webp" type="image/webp"><img src="sfo-fig.png" width="1200" height="500" alt="ScFeO3 hexagonal ferrite thin film growth and characterization" loading="lazy" style="object-fit: contain; background: var(--c-surface);"></picture>
         <span class="card-img-label">Epitaxial stabilization &amp; multiferroic properties of ScFeO<sub>3</sub></span>
       </div>
       <div class="card-content">
@@ -1136,7 +1142,7 @@
 
     <div class="research-card">
       <div class="card-img-wrap">
-        <img src="Devices Fig.png" alt="Ferroelectric memory and photodetector devices based on oxide thin films" loading="lazy" style="object-fit: contain; background: var(--c-surface);">
+        <picture><source srcset="devices-fig.webp" type="image/webp"><img src="devices-fig.png" width="1200" height="592" alt="Ferroelectric memory and photodetector devices based on oxide thin films" loading="lazy" style="object-fit: contain; background: var(--c-surface);"></picture>
         <span class="card-img-label">Oxide-based memory &amp; photodetector devices</span>
       </div>
       <div class="card-content">
@@ -1871,7 +1877,7 @@
     <p class="contact-sub">Open to research collaborations and conversations about automated, high-throughput materials characterization.</p>
     <div class="contact-grid">
       <div class="contact-links">
-        <button class="contact-link" onclick="copyText('marshallfrye@me.com')" aria-label="Copy personal email">
+        <button class="contact-link" onclick="copyText('marshallfrye@me.com')">
           <div class="contact-link-info" style="flex-direction:row;align-items:center;gap:.6rem;">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="color:#fff;flex-shrink:0"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 7 10 7 10-7"/></svg>
             <div>
@@ -1881,7 +1887,7 @@
           </div>
           <span class="contact-badge">Copy</span>
         </button>
-        <button class="contact-link" onclick="copyText('mfrye8@gatech.edu')" aria-label="Copy Georgia Tech email">
+        <button class="contact-link" onclick="copyText('mfrye8@gatech.edu')">
           <div class="contact-link-info" style="flex-direction:row;align-items:center;gap:.6rem;">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="color:#fff;flex-shrink:0"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 7 10 7 10-7"/></svg>
             <div>
@@ -1891,7 +1897,7 @@
           </div>
           <span class="contact-badge">Copy</span>
         </button>
-        <a class="contact-link" href="http://www.linkedin.com/in/marshall-frye-172a65157" target="_blank" rel="noopener" aria-label="LinkedIn profile">
+        <a class="contact-link" href="http://www.linkedin.com/in/marshall-frye-172a65157" target="_blank" rel="noopener" aria-label="LinkedIn, professional profile (opens in new tab)">
           <div class="contact-link-info" style="flex-direction:row;align-items:center;gap:.6rem;">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="color:#fff;flex-shrink:0"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>
             <div>
@@ -1901,7 +1907,7 @@
           </div>
           <span class="contact-badge">↗</span>
         </a>
-        <a class="contact-link" href="https://scholar.google.com/citations?user=gLYwyj4AAAAJ" target="_blank" rel="noopener" aria-label="Google Scholar">
+        <a class="contact-link" href="https://scholar.google.com/citations?user=gLYwyj4AAAAJ" target="_blank" rel="noopener" aria-label="Google Scholar, publications and citation metrics (opens in new tab)">
           <div class="contact-link-info" style="flex-direction:row;align-items:center;gap:.6rem;">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="color:#fff;flex-shrink:0"><path d="M22 10v6M2 10l10-7 10 7M6 12v5c3 3 9 3 12 0v-5"/></svg>
             <div>
