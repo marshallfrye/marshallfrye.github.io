@@ -374,10 +374,10 @@
   }
   const snse = (() => {
     const a = 11.501, b = 4.153, c = 4.445, R = 56, FLAT = .94, cm = R / HALF_CM, FLOOR = -92, TARGET = 49, REACH = TARGET * .8 / SWEEP[2];   // REACH: drawn spot travel per cm of sweep
-    const n1 = Math.ceil(R / b), n2 = Math.ceil(R / c);
+    const MAX = 10, n1 = Math.ceil(R / b), n2 = Math.ceil(R / c);
     const ops = [(x, z) => [x, .25, z], (x, z) => [-x + .5, .75, z + .5], (x, z) => [-x, .75, -z], (x, z) => [x + .5, .25, -z + .5]];
     const atoms = [];
-    for (let l = 0; l < 4; l++) for (let i = -n1; i < n1; i++) for (let k = -n2; k < n2; k++)
+    for (let l = 0; l < MAX / 2; l++) for (let i = -n1; i < n1; i++) for (let k = -n2; k < n2; k++)
       for (const [x, z, r, col, ion] of [[.6186, .1032, 1.12, C.Sn, 1], [.3551, .4818, .96, C.Se, -1]]) for (const op of ops) {
         const q = op(x, z), h = mod1(q[0] - .25), p = [(q[1] + i) * b, -(h + l) * a - .8, (mod1(q[2]) + k) * c], d = Math.hypot(p[0], p[2]);
         if (d > R - 1.5 || p[2] > R * FLAT - 1.5) continue;
@@ -385,21 +385,32 @@
       }
     const rim = atoms.filter(q => q.rim), bonds = bondsOf(rim, 2.95), sparks = Array.from({ length: 60 }, () => ({ t: rand(), a: rand() * 6.28, s: rand() }));
     // One drawn flash stands for about 5 real pulses (275 pulses gave about 6 monolayers in the paper).
-    const PULSES = 72, PERIOD = .14, FLASH = .05, PLUME = .36, END = PULSES * PERIOD;
-    let mode = 2, T = 0, time = 0, shot = -1, hitX = 0, hits = [], L = SWEEP[2], line, ghosts;
+    const PER_ML = 9, PERIOD = .14, FLASH = .05, PLUME = .36;
+    let mode = 2, N = 8, PULSES = N * PER_ML, END = PULSES * PERIOD, turn = 0;      // N: monolayers at the center
+    let T = 0, time = 0, shot = -1, hitX = 0, hits = [], L = SWEEP[2], line, ghosts;
     const spot = () => L * REACH * Math.sin(time * 2.6);
-    const profile = (L, s = 1) => { const o = []; for (let x = -HALF_CM; x <= 3.76; x += .25) o.push([x, thickness(x, 0, L) * s]); return o; };
+    const profile = (L, s = 1) => { const o = []; for (let x = -HALF_CM; x <= 3.76; x += .25) o.push([x, thickness(x, 0, L) * N / 8 * s]); return o; };
     return {
       view: [-.12, 0], rad: 74, fov: .95, height: () => 98, base: FLOOR - 3,
       choice: ['No mirror sweep', 'Half sweep', 'Full sweep'],
       start() { this.set(2); },
+      chart() {
+        const g = plot($('#plot-snse'), { x: [-4, 4], y: [0, 12], xl: 'Position across the wafer (cm)', yl: 'Thickness (monolayers)', xt: [-3, 0, 3], yt: [2, 4, 6, 8, 10], left: true });
+        g.line('target', [[-4, N], [4, N]]);
+        if (mode) g.line('ghost', profile(0)); line = g.line('trace');
+        const drop = (thickness(0, 0, L) - thickness(HALF_CM, 0, L)) * N / 8, known = mode && N === 8, ml = known ? Math.round(drop) : drop.toFixed(1), unit = n => n + (+n === 1 ? ' monolayer' : ' monolayers');
+        $('#gradient').textContent = '~' + unit(ml) + (known ? ', measured' : ', estimated');
+        $('#ml').textContent = unit(N) + ' (' + (N * a / 20).toFixed(1) + ' nm)'; $('#ml-range').setAttribute('aria-valuetext', unit(N));
+        $('#pulses').textContent = '~' + PULSES * 5 + ', estimated';
+        $('#deposit').textContent = 'Deposit ' + unit(N);
+      },
+      thick(n) {                                   // show the finished film at the chosen thickness
+        N = n; PULSES = N * PER_ML; END = PULSES * PERIOD; T = 1; time = END; hits = [];
+        for (const q of atoms) { q.t = thicknessAt(q.x); q.g = q.layer < Math.round(q.t) ? 1 : 0; q.from = null; }
+        this.chart();
+      },
       set(n) {
-        mode = n; L = SWEEP[n];
-        const g = plot($('#plot-snse'), { x: [-4, 4], y: [0, 10], xl: 'Position across the wafer (cm)', yl: 'Thickness (monolayers)', xt: [-3, 0, 3], yt: [2, 4, 6, 8], left: true });
-        g.line('target', [[-4, 8], [4, 8]]);
-        if (n) g.line('ghost', profile(0)); line = g.line('trace');
-        const drop = thickness(0, 0, L) - thickness(HALF_CM, 0, L);
-        $('#gradient').textContent = (n ? '' : 'About ') + (n ? '~' + Math.round(drop) : Math.round(drop)) + (Math.round(drop) === 1 ? ' monolayer' : ' monolayers') + (n ? ', measured' : ', estimated');
+        mode = n; L = SWEEP[n]; this.chart();
         $('#snse-say').textContent = [
           'With a stationary mirror, the laser ablates a single spot. The plume flux peaks along the target normal, so the film is thickest at the center and thins toward the edge.',
           'A half sweep rasters the ablation spot over part of the target. The flux is broader, but the edge still receives less material than the center.',
@@ -409,7 +420,7 @@
       run() { T = 0; time = 0; shot = -1; hits = []; atoms.forEach(q => { q.g = 0; q.from = null; }); if (reduced.matches) { T = 1; time = END; } },
       update(dt, instant) {
         if (time < END) {
-          time = Math.min(END, time + dt);
+          time = Math.min(END, time + dt); turn += dt * .31;
           const n = Math.min(PULSES - 1, Math.floor(time / PERIOD));
           if (n !== shot) { shot = n; hitX = spot(); hits.push([time, hitX]); if (hits.length > 3) hits.shift(); T = (n + 1) / PULSES; }   // each pulse launches one burst of material
         }
@@ -427,7 +438,7 @@
       },
       draw() {
         const firing = time < END && shot >= 0 && !reduced.matches, age = time - shot * PERIOD, s = firing && age < FLASH ? hitX : spot();
-        const turn = time / END * Math.PI, ct = Math.cos(turn), st = Math.sin(turn);   // half a turn of the substrate
+        const ct = Math.cos(turn), st = Math.sin(turn);
         const at = p => [p[0] * ct + p[2] * st, p[1], p[2] * ct - p[0] * st];
         disc(0, 0, 0, R, 2.6, C.mica, FLAT, turn);
         for (const q of atoms) {
@@ -462,7 +473,7 @@
       },
       labels: () => [['Wafer', -R - 9, 8, 0], ['Target', 0, FLOOR - 2.6, TARGET, 'on'], ['Mirror', 72, FLOOR - 13, 22]]
     };
-    function thicknessAt(x) { const k = mode * 1000 + Math.round((x + 4) * 20); return cache[k] || (cache[k] = thickness(x, 0, L)); }
+    function thicknessAt(x) { const k = mode * 1000 + Math.round((x + 4) * 20); return (cache[k] || (cache[k] = thickness(x, 0, L))) * N / 8; }
   })();
   var cache = {};
 
@@ -829,6 +840,7 @@
   });
   $('#field').addEventListener('input', e => { hzo.field(e.target.value / 20); wake(); });
   $('#run-loop').addEventListener('click', () => { hzo.run(); wake(); });
+  $('#ml-range').addEventListener('input', e => { snse.thick(+e.target.value); wake(); });
   $('#deposit').addEventListener('click', () => { snse.run(); wake(); });
   $('#regrow').addEventListener('click', () => { sfo.run(); wake(); });
   $$('input[name=device]').forEach((r, i) => r.addEventListener('change', () => { active = 9; devices.pick(i); choices(1); aim(true); wake(); }));
